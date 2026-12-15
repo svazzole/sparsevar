@@ -97,6 +97,7 @@ time_slice_var_enet <- function(data, p, opt) {
 
   output$penalty <- "ENET"
   output$method <- "timeSlice"
+  output <- record_fit_settings(output, thr, "ENET", opt)
   attr(output, "class") <- "var"
   attr(output, "type") <- "fit"
 
@@ -216,6 +217,7 @@ time_slice_var_scad <- function(data, p, opt, penalty) {
 
   output$penalty <- penalty
   output$method <- "timeSlice"
+  output <- record_fit_settings(output, thr, penalty, opt)
   attr(output, "class") <- "var"
   attr(output, "type") <- "fit"
   output

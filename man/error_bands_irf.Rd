@@ -20,10 +20,16 @@ error_bands_irf(v, irf, alpha, m, resampling, ...)
 
 \item{...}{some options for the estimation: \code{verbose = TRUE}
 or \code{FALSE}, \code{mode = "fast"} or \code{"slow"},
-\code{threshold = FALSE} (default), \code{TRUE}, or a single positive number
-used directly as the cutoff, \code{threshold_type = "theory"} (default),
-\code{"soft"} or \code{"hard"}, and \code{threshold_const} (default = 1),
-the constant \code{C} in the \code{"theory"} cutoff. See
+\code{threshold} (\code{FALSE}, \code{TRUE}, or a single positive number
+used directly as the cutoff), \code{threshold_type} (\code{"theory"},
+\code{"soft"} or \code{"hard"}) and \code{threshold_const}, the constant
+\code{C} in the \code{"theory"} cutoff. By default each resampled refit
+uses the settings \code{v} was fitted with: the thresholding options above
+default to the ones recorded on \code{v}, so the bands describe the same
+estimator as the point estimate. The elastic-net mixing parameter is always
+taken from \code{v}. Any thresholding option given here overrides the
+recorded one. For an object that records no settings (a simulation, or a fit
+made before version 1.1.0) the default is no thresholding. See
 \code{\link{fit_var}} for the formulas and for what thresholding does and
 does not guarantee. Unrecognised option names are an error; in particular
 the legacy spelling \code{thresholdType} is no longer accepted.}

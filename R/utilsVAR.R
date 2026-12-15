@@ -63,7 +63,11 @@ validate_fit_options <- function(opt) {
 # Returns: active (is any thresholding done), value (user-supplied scalar tau,
 # or NULL), type, const.
 resolve_threshold <- function(opt) {
-  threshold <- opt$threshold
+  # [[ ]], not $: `$` partially matches, so with only threshold_const or
+  # threshold_type given, opt$threshold returned *that* value. threshold_const
+  # = 0.75 alone became a fixed cutoff of 0.75; threshold_type = "soft" alone
+  # was an error.
+  threshold <- opt[["threshold"]]
   if (is.null(threshold)) {
     threshold <- FALSE
   }
@@ -124,6 +128,30 @@ resolve_threshold <- function(opt) {
        class(threshold)[1], ".", call. = FALSE)
 }
 
+# Records on a fitted object the settings it was produced with, so the user and
+# print/summary can tell whether and how it was thresholded. Called by every
+# fit path (cv_var() and both time-slice paths); fit_varx() and fit_vecm()
+# inherit the fields from there. Each field records the *effective* setting:
+# one that did not apply is NA, not the unused default, so a "soft" fit does not
+# claim a threshold_const and a SCAD fit does not claim an alpha.
+record_fit_settings <- function(output, thr, penalty, opt) {
+  fixed <- thr$active && !is.null(thr$value)
+  output$threshold <- if (!thr$active) FALSE else if (fixed) thr$value else TRUE
+  output$threshold_type <- if (thr$active && !fixed) thr$type else NA_character_
+  output$threshold_const <- if (identical(output$threshold_type, "theory")) {
+    thr$const
+  } else {
+    NA_real_
+  }
+  # only the glmnet paths read alpha; ncvreg is always called with alpha = 1
+  output$alpha <- if (penalty == "ENET") {
+    if (is.null(opt$alpha)) 1 else opt$alpha
+  } else {
+    NA_real_
+  }
+  output
+}
+
 # One note per session, not per fit.
 threshold_default_notified <- new.env(parent = emptyenv())
 notify_threshold_default <- function() {
@@ -165,10 +193,53 @@ boot_series <- function(sample_data, v, p) {
   apply_standardization(sample_data, standardization(sample_data, opt))
 }
 
+# The IRF resampling paths (error_bands_irf(), jackknife()) refit the model
+# many times, and each refit must use the settings the fit `v` was produced
+# with. Otherwise the bands describe a different estimator from the point
+# estimate. Thresholding options not passed to the IRF function are taken
+# from `v`. threshold_type and threshold_const are filled in only when the
+# resulting threshold is TRUE, because under FALSE or a numeric cutoff they
+# would only trigger "ignored" warnings for options the user never gave.
+# Objects that record nothing (simulations, pre-1.1.0 fits) leave `opt` as it
+# is, which keeps the old default of no thresholding.
+inherit_threshold_opts <- function(opt, v) {
+  if (is.null(v$threshold)) {
+    return(opt)
+  }
+  # [[ ]] throughout: opt$threshold would partially match threshold_const
+  if (is.null(opt[["threshold"]])) {
+    opt[["threshold"]] <- v$threshold
+  }
+  if (isTRUE(opt[["threshold"]])) {
+    if (is.null(opt$threshold_type) && !is.na(v$threshold_type)) {
+      opt$threshold_type <- v$threshold_type
+    }
+    if (is.null(opt$threshold_const) && !is.na(v$threshold_const)) {
+      opt$threshold_const <- v$threshold_const
+    }
+  }
+  opt
+}
+
+# Options for a single-lambda refit (var_enet/var_scad/var_mcp) of the fit `v`.
+# Only var_enet() reads alpha. A fit that does not record it gets the
+# default, 1, which is what every refit used before alpha was recorded.
+refit_opt <- function(v) {
+  opt <- list(method = v$method, penalty = v$penalty)
+  if (!is.null(v$alpha) && !is.na(v$alpha)) {
+    opt$alpha <- v$alpha
+  }
+  opt
+}
+
 # fit_var() arguments that reproduce a resolved threshold spec, for the IRF
-# paths that re-enter fit_var() rather than thresholding in place.
+# paths that re-enter fit_var() rather than thresholding in place. Carries
+# the fit's alpha for the same reason as refit_opt().
 threshold_fit_args <- function(sample_data, p, v, thr) {
   args <- list(sample_data, p, penalty = v$penalty, method = v$method)
+  if (!is.null(v$alpha) && !is.na(v$alpha)) {
+    args$alpha <- v$alpha
+  }
   if (!thr$active) {
     return(args)
   }
@@ -178,7 +249,10 @@ threshold_fit_args <- function(sample_data, p, v, thr) {
   }
   args$threshold <- TRUE
   args$threshold_type <- thr$type
-  args$threshold_const <- thr$const
+  # fit_var() warns that the constant is ignored for any other cutoff
+  if (thr$type == "theory") {
+    args$threshold_const <- thr$const
+  }
   args
 }
 
@@ -309,7 +383,11 @@ transform_data <- function(data, p, opt) {
 var_enet <- function(data, p, lambdas, opt) {
   # transform the dataset
   tr_dt <- transform_data(data, p, opt)
-  fit <- glmnet::glmnet(tr_dt$X, tr_dt$y, lambda = lambdas)
+  # alpha must reach glmnet here: the time-slice ENET path and the IRF
+  # resampling refits fit only through this function, and without it every one
+  # of them was a lasso fit whatever alpha the user asked for.
+  alpha <- if (is.null(opt$alpha)) 1 else opt$alpha
+  fit <- glmnet::glmnet(tr_dt$X, tr_dt$y, alpha = alpha, lambda = lambdas)
   fit
 }
 

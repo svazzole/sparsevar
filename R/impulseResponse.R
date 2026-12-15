@@ -73,10 +73,16 @@ check_impulse_zero <- function(irf) {
 #' \code{"jackknife"}
 #' @param ... some options for the estimation: \code{verbose = TRUE}
 #' or \code{FALSE}, \code{mode = "fast"} or \code{"slow"},
-#' \code{threshold = FALSE} (default), \code{TRUE}, or a single positive number
-#' used directly as the cutoff, \code{threshold_type = "theory"} (default),
-#' \code{"soft"} or \code{"hard"}, and \code{threshold_const} (default = 1),
-#' the constant \code{C} in the \code{"theory"} cutoff. See
+#' \code{threshold} (\code{FALSE}, \code{TRUE}, or a single positive number
+#' used directly as the cutoff), \code{threshold_type} (\code{"theory"},
+#' \code{"soft"} or \code{"hard"}) and \code{threshold_const}, the constant
+#' \code{C} in the \code{"theory"} cutoff. By default each resampled refit
+#' uses the settings \code{v} was fitted with: the thresholding options above
+#' default to the ones recorded on \code{v}, so the bands describe the same
+#' estimator as the point estimate. The elastic-net mixing parameter is always
+#' taken from \code{v}. Any thresholding option given here overrides the
+#' recorded one. For an object that records no settings (a simulation, or a fit
+#' made before version 1.1.0) the default is no thresholding. See
 #' \code{\link{fit_var}} for the formulas and for what thresholding does and
 #' does not guarantee. Unrecognised option names are an error; in particular
 #' the legacy spelling \code{thresholdType} is no longer accepted.
@@ -94,7 +100,8 @@ error_bands_irf <- function(v, irf, alpha = 0.01, m = 100,
   # in the fit path since v1.0.0 and was never documented, so honouring it here
   # only taught a spelling that silently does nothing everywhere else.
   validate_irf_options(opt)
-  thr <- resolve_threshold(opt)
+  # unset threshold options come from the fit, so the refits match it
+  thr <- resolve_threshold(inherit_threshold_opts(opt, v))
 
   if (resampling == "bootstrap") {
     lambda <- v$lambda
@@ -122,18 +129,18 @@ error_bands_irf <- function(v, irf, alpha = 0.01, m = 100,
         if (v$penalty == "ENET") {
           # fit ENET to a specific value of lambda
           fit <- var_enet(o, p, lambda,
-                          opt = list(method = v$method, penalty = v$penalty))
+                          opt = refit_opt(v))
           a_vector <- stats::coef(fit, s = lambda)
           a <- matrix(a_vector[2:length(a_vector)], nrow = nc,
                       ncol = nc * p, byrow = TRUE)
         } else if (v$penalty == "SCAD") {
           fit <- var_scad(o, p, lambda,
-                          opt = list(method = v$method, penalty = v$penalty))
+                          opt = refit_opt(v))
           a_vector <- fit$beta[2:nrow(fit$beta), 1]
           a <- matrix(a_vector, nrow = nc, ncol = nc * p, byrow = TRUE)
         } else {
           fit <- var_mcp(o, p, lambda,
-                         opt = list(method = v$method, penalty = v$penalty))
+                         opt = refit_opt(v))
           a_vector <- fit$beta[2:nrow(fit$beta), 1]
           a <- matrix(a_vector, nrow = nc, ncol = nc * p, byrow = TRUE)
         }
@@ -255,7 +262,8 @@ jackknife <- function(v, irf, mode = "fast", alpha, ...) {
   # in the fit path since v1.0.0 and was never documented, so honouring it here
   # only taught a spelling that silently does nothing everywhere else.
   validate_irf_options(opt)
-  thr <- resolve_threshold(opt)
+  # unset threshold options come from the fit, so the refits match it
+  thr <- resolve_threshold(inherit_threshold_opts(opt, v))
 
   irfs <- array(data = rep(0, len * nc^2 * nr), dim = c(nc, nc, len + 1, nr))
   oirfs <- array(data = rep(0, len * nc^2 * nr), dim = c(nc, nc, len + 1, nr))
@@ -271,7 +279,7 @@ jackknife <- function(v, irf, mode = "fast", alpha, ...) {
     # create Xs and Ys (temp variables)
     data <- v$series[-k, ]
     tr_dt <- transform_data(data, p,
-                            opt = list(method = v$method, penalty = v$penalty))
+                            opt = refit_opt(v))
     tr_dt$X <- tr_dt$X
     tr_dt$y <- tr_dt$y
 
@@ -285,18 +293,18 @@ jackknife <- function(v, irf, mode = "fast", alpha, ...) {
       if (v$penalty == "ENET") {
         # fit ENET to a specific value of lambda
         fit <- var_enet(data, p, lambda,
-                        opt = list(method = v$method, penalty = v$penalty))
+                        opt = refit_opt(v))
         a_vector <- stats::coef(fit, s = lambda)
         a <- matrix(a_vector[2:length(a_vector)], nrow = nc,
                     ncol = nc * p, byrow = TRUE)
       } else if (v$penalty == "SCAD") {
         fit <- var_scad(data, p, lambda,
-                        opt = list(method = v$method, penalty = v$penalty))
+                        opt = refit_opt(v))
         a_vector <- fit$beta[2:nrow(fit$beta), 1]
         a <- matrix(a_vector, nrow = nc, ncol = nc * p, byrow = TRUE)
       } else {
         fit <- var_mcp(data, p, lambda,
-                       opt = list(method = v$method, penalty = v$penalty))
+                       opt = refit_opt(v))
         a_vector <- fit$beta[2:nrow(fit$beta), 1]
         a <- matrix(a_vector, nrow = nc, ncol = nc * p, byrow = TRUE)
       }

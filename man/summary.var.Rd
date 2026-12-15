@@ -13,14 +13,24 @@
 }
 \value{
 an object of class `summary.var`, a list with elements `p`,
-  `n_series`, `n_obs`, `penalty`, `method`, `lambda`, `mse`, `density`
-  (one row per lag) and `residual_sd` (one entry per equation).
+  `n_series`, `n_obs`, `penalty`, `method`, `lambda`, `alpha`,
+  `threshold`, `threshold_type`, `threshold_const`, `mse`, `density`
+  (one row per lag) and `residual_sd` (one entry per equation). The
+  settings fields are copied from the fit (see [fit_var()]) and are `NULL`
+  for objects that do not record them.
 }
 \description{
 The longer view of a fitted VAR: the density of each lag matrix
 separately rather than pooled, and the residual standard deviation of each
 equation. Both are what one wants when judging whether the fit has recovered
 a plausible structure.
+}
+\details{
+`residual_sd` is computed from `$residuals`, discarding the first
+  `p` rows, and is *not* the diagonal of `$sigma`. `$sigma` is a shrinkage
+  estimate whose variances are pulled toward a common target, so its
+  diagonal is close to constant across equations and does not describe how
+  the equations differ.
 }
 \examples{
 sim <- simulate_var(n = 5, p = 2, nobs = 120)

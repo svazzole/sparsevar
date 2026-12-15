@@ -59,6 +59,16 @@ of the process
 \code{time} elapsed time for the estimation
 
 \code{residuals} the time series of the residuals
+
+\code{threshold}, \code{threshold_type}, \code{threshold_const}
+the thresholding actually applied: \code{threshold} is \code{FALSE},
+\code{TRUE} or the numeric cutoff given. \code{threshold_type} and
+\code{threshold_const} are \code{NA} where they did not apply: with no
+threshold, with a numeric cutoff, and, for the constant, with any cutoff
+other than \code{"theory"}.
+
+\code{alpha} the elastic-net mixing parameter used; \code{NA} for
+\code{"SCAD"} and \code{"MCP"}, which do not use it.
 }
 \description{
 A function to estimate a (possibly high-dimensional)

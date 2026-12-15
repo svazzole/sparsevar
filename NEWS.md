@@ -20,6 +20,16 @@
   when the default is used; it will be removed in 1.2.0. Set
   `threshold_type = "soft"` for the previous behaviour.
 
+- `error_bands_irf()` (bootstrap and jackknife) now refits with the settings
+  the fit was produced with. Previously it thresholded its refits only if the
+  threshold options were passed to it again. The default was `FALSE`, so the
+  bands of a thresholded fit came from *un-thresholded* refits and described a
+  different estimator from the point estimate. Unset threshold options now
+  default to the ones recorded on the fit, and an option passed explicitly
+  still wins. Objects that record no settings (simulations, fits made before
+  1.1.0) keep the old default of no thresholding. Pass `threshold = FALSE` for
+  the previous behaviour on a thresholded fit.
+
 ## New features
 
 - `threshold_type = "theory"`, a per-coefficient cutoff
@@ -34,6 +44,15 @@
   `threshold_type = "theory"`, and warns if given with another type.
 - `threshold` accepts a positive number as an explicit cutoff, in addition to
   `TRUE` and `FALSE`.
+- Fitted objects now record the settings they were produced with:
+  `threshold` (`FALSE`, `TRUE`, or the numeric cutoff), `threshold_type`,
+  `threshold_const` and the elastic-net `alpha`. A field that did not apply is
+  `NA`. For example, `threshold_const` is `NA` unless the `"theory"` cutoff was
+  used, and `alpha` is `NA` for SCAD and MCP, which ignore it. Previously a
+  thresholded and an un-thresholded fit had identical fields, so there was no
+  way to tell from a fit whether, or by which cutoff, it had been thresholded.
+  `print()` and `summary()` now report a `Threshold:` line and, for ENET, the
+  `alpha` used. `fit_varx()` and `fit_vecm()` carry the same fields.
 - `?fit_var` now documents all three cutoffs with their formulas, states that
   the rule applied is always hard thresholding, and states that thresholding
   controls over-selection rather than recovering the true support.
@@ -86,6 +105,21 @@
   string, which errored on objects carrying more than one class.
 - Removed a dead `center` override in `fit_vecm()` that never reached
   `fit_var()`. Behaviour is unchanged: the data was, and still is, centered.
+- `fit_var(method = "timeSlice", penalty = "ENET")` ignored `alpha` and always
+  fitted the lasso. `alpha` set the candidate lambda grid, but every fit,
+  including the final one, went through an internal helper that never passed
+  it to `glmnet`. The same helper made every ENET refit in `error_bands_irf()`
+  a lasso fit, whatever `alpha` the fit used; those refits now use the fit's
+  `alpha`. Results with the default `alpha = 1` are unchanged.
+- `threshold_const` or `threshold_type` given *without* `threshold` were
+  misread as the cutoff itself, because `opt$threshold` partially matched
+  them. `fit_var(d, threshold_const = 0.75)` thresholded at a fixed 0.75, with
+  a warning about a numeric cutoff the user never gave, and
+  `fit_var(d, threshold_type = "soft")` was an error. Both now leave the fit
+  un-thresholded, as `threshold = FALSE` (the default) intends.
+- The slow-mode refits in `error_bands_irf()` warned on every draw that
+  `threshold_const` was ignored when the cutoff was `"soft"` or `"hard"`. The
+  constant is now passed on only for `"theory"`.
 - `simulate_var()` and `simulate_varx()` hung forever whenever a density gave
   fewer than one non-zero entry, i.e. `floor(sparsity * n^2) == 0`. With the
   default `sparsity = 0.05` that is every `simulate_var(n = 1)` to `n = 4`,

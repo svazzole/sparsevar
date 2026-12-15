@@ -35,6 +35,7 @@ print.var <- function(x, digits = 4, ...) {
     format(nc), format(nrow(x$series))
   ))
   cat(print_fit_line(x, digits))
+  cat(print_threshold_line(x, digits))
   cat(print_density_line(x$A, "Non-zero coefficients"))
 
   if (!is.null(x$mse)) {
@@ -70,6 +71,7 @@ print.vecm <- function(x, digits = 4, ...) {
     format(nc), format(nrow(x$series))
   ))
   cat(print_fit_line(x, digits))
+  cat(print_threshold_line(x, digits))
 
   pi_rank <- tryCatch(qr(x$Pi)$rank, error = function(e) NA_integer_)
   cat(sprintf(
@@ -112,6 +114,7 @@ print.varx <- function(x, digits = 4, ...) {
     format(n_endo), format(n_exo), format(nrow(x$series))
   ))
   cat(print_fit_line(x, digits))
+  cat(print_threshold_line(x, digits))
   cat(print_density_line(x$newA, "Non-zero endogenous"))
   cat(print_density_line(x$B, "Non-zero exogenous"))
 
@@ -134,8 +137,11 @@ print.varx <- function(x, digits = 4, ...) {
 #' @param ... ignored, present for compatibility with the generic.
 #'
 #' @return an object of class `summary.var`, a list with elements `p`,
-#'   `n_series`, `n_obs`, `penalty`, `method`, `lambda`, `mse`, `density`
-#'   (one row per lag) and `residual_sd` (one entry per equation).
+#'   `n_series`, `n_obs`, `penalty`, `method`, `lambda`, `alpha`,
+#'   `threshold`, `threshold_type`, `threshold_const`, `mse`, `density`
+#'   (one row per lag) and `residual_sd` (one entry per equation). The
+#'   settings fields are copied from the fit (see [fit_var()]) and are `NULL`
+#'   for objects that do not record them.
 #'
 #' @details `residual_sd` is computed from `$residuals`, discarding the first
 #'   `p` rows, and is *not* the diagonal of `$sigma`. `$sigma` is a shrinkage
@@ -185,6 +191,10 @@ summary.var <- function(object, ...) {
     penalty = object$penalty,
     method = object$method,
     lambda = object$lambda,
+    alpha = object$alpha,
+    threshold = object$threshold,
+    threshold_type = object$threshold_type,
+    threshold_const = object$threshold_const,
     mse = object$mse,
     density = density,
     residual_sd = residual_sd
@@ -210,6 +220,7 @@ print.summary.var <- function(x, digits = 4, ...) {
     format(x$n_series), format(x$n_obs)
   ))
   cat(print_fit_line(x, digits))
+  cat(print_threshold_line(x, digits))
 
   cat("\nCoefficient density by lag:\n")
   d <- x$density
@@ -253,8 +264,33 @@ print_fit_line <- function(x, digits) {
     sprintf(", lambda = %s", signif(x$lambda, digits))
   }
   method_txt <- if (is.null(x$method)) "" else sprintf(" by %s", x$method)
+  # alpha is NA for SCAD/MCP, which never read it
+  alpha_txt <- if (is.null(x$alpha) || is.na(x$alpha)) {
+    ""
+  } else {
+    sprintf(", alpha = %s", signif(x$alpha, digits))
+  }
 
-  sprintf("Penalty: %s (selected%s%s)\n", x$penalty, method_txt, lambda_txt)
+  sprintf("Penalty: %s%s (selected%s%s)\n", x$penalty, alpha_txt, method_txt,
+          lambda_txt)
+}
+
+# Whether and how the fit was thresholded. Empty for objects that do not record
+# it: simulations, and fits made before the fields existed (1.1.0).
+print_threshold_line <- function(x, digits) {
+  if (is.null(x$threshold)) {
+    return("")
+  }
+  txt <- if (isFALSE(x$threshold)) {
+    "none"
+  } else if (is.numeric(x$threshold)) {
+    sprintf("fixed cutoff %s", signif(x$threshold, digits))
+  } else if (identical(x$threshold_type, "theory")) {
+    sprintf("theory cutoff, C = %s", signif(x$threshold_const, digits))
+  } else {
+    sprintf("%s cutoff (legacy)", x$threshold_type)
+  }
+  sprintf("Threshold: %s\n", txt)
 }
 
 # The "k of N (p%)" density line for a list of coefficient matrices.

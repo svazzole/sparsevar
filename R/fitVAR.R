@@ -109,6 +109,14 @@
 #' @return \code{mse} the mean square error of the cross validation
 #' @return \code{time} elapsed time for the estimation
 #' @return \code{residuals} the time series of the residuals
+#' @return \code{threshold}, \code{threshold_type}, \code{threshold_const}
+#' the thresholding actually applied: \code{threshold} is \code{FALSE},
+#' \code{TRUE} or the numeric cutoff given. \code{threshold_type} and
+#' \code{threshold_const} are \code{NA} where they did not apply: with no
+#' threshold, with a numeric cutoff, and, for the constant, with any cutoff
+#' other than \code{"theory"}.
+#' @return \code{alpha} the elastic-net mixing parameter used; \code{NA} for
+#' \code{"SCAD"} and \code{"MCP"}, which do not use it.
 #'
 #' @export
 fit_var <- function(data, p = 1, penalty = "ENET", method = "cv", ...) {
@@ -262,6 +270,7 @@ cv_var <- function(data, p, penalty = "ENET", opt = NULL) {
 
   output$penalty <- penalty
   output$method <- "cv"
+  output <- record_fit_settings(output, thr, penalty, opt)
   attr(output, "class") <- "var"
   attr(output, "type") <- "fit"
   output

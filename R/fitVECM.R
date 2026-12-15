@@ -88,6 +88,9 @@ fit_vecm <- function(
 
   output$penalty <- results_var$penalty
   output$method <- results_var$method
+  for (field in c("threshold", "threshold_type", "threshold_const", "alpha")) {
+    output[[field]] <- results_var[[field]]
+  }
   attr(output, "class") <- "vecm"
   attr(output, "type") <- "fit"
 

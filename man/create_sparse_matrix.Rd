@@ -16,7 +16,9 @@ create_sparse_matrix(
 \arguments{
 \item{n}{the dimension of the square matrix}
 
-\item{sparsity}{the density of non zero elements}
+\item{sparsity}{the density of non zero elements: the matrix has
+\code{floor(sparsity * n^2)} of them. It must be at least \code{1 / n^2},
+so that the matrix has at least one non-zero entry.}
 
 \item{method}{the method used to generate the entries of the matrix.
 Possible values are \code{"normal"} (default) or \code{"bimodal"}.}

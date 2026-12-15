@@ -1,0 +1,16 @@
+library("sparsevar")
+
+a <- sparsevar::simulate_var(N=10, p=1, nobs=100)
+f1 <- sparsevar::fit_var(data=a$series, p=1, penalty="ENET")
+f2 <- sparsevar::fit_var(data=a$series, p=1, penalty="ENET", threshold=TRUE, threshold_type="theory")
+f3 <- sparsevar::fit_var(data=a$series, p=1, penalty="ENET", threshold=TRUE, threshold_type="soft")
+f4 <- sparsevar::fit_var(data=a$series, p=1, penalty="ENET", threshold=TRUE, threshold_type="hard")
+f5 <- sparsevar::fit_var(data=a$series, p=1, penalty="SCAD")
+f6 <- sparsevar::fit_var(data=a$series, p=1, penalty="MCP")
+
+print(sparsevar::frob_norm(a$A[[1]] - f1$A[[1]]))
+print(sparsevar::frob_norm(a$A[[1]] - f2$A[[1]]))
+print(sparsevar::frob_norm(a$A[[1]] - f3$A[[1]]))
+print(sparsevar::frob_norm(a$A[[1]] - f4$A[[1]]))
+print(sparsevar::frob_norm(a$A[[1]] - f5$A[[1]]))
+print(sparsevar::frob_norm(a$A[[1]] - f6$A[[1]]))

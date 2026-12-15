@@ -4,7 +4,9 @@
 #' distribution.
 #'
 #' @param n the dimension of the square matrix
-#' @param sparsity the density of non zero elements
+#' @param sparsity the density of non zero elements: the matrix has
+#' \code{floor(sparsity * n^2)} of them. It must be at least \code{1 / n^2},
+#' so that the matrix has at least one non-zero entry.
 #' @param method the method used to generate the entries of the matrix.
 #' Possible values are \code{"normal"} (default) or \code{"bimodal"}.
 #' @param stationary should the spectral radius of the matrix be smaller than 1?
@@ -31,6 +33,7 @@ create_sparse_matrix <- function(
   opt <- list(...)
   mu <- ifelse(!is.null(opt$mu_mat), opt$mu_mat, 0)
   sd <- ifelse(!is.null(opt$sd_mat), opt$sd_mat, 1)
+  check_nonempty_density(sparsity, n)
   non_zero_elms <- floor(sparsity * (n^2))
 
   if (method == "normal") {
@@ -77,4 +80,24 @@ create_sparse_matrix <- function(
     a_mat <- 1 / (k * base::sqrt(p * sparsity * n * sd)) * a_mat
   }
   a_mat
+}
+
+# The generator draws floor(sparsity * n^2) non-zero entries. When that is 0 it
+# returns the all-zero matrix, and the simulators' stationarity loops, which
+# redraw until the spectral radius is non-zero, never terminate. So an empty
+# density is an error here, naming the smallest value that yields one entry.
+# `arg` is the caller's argument name, so simulate_varx() can name its block.
+check_nonempty_density <- function(sparsity, n, arg = "sparsity") {
+  checkmate::assert_number(sparsity, lower = 0, upper = 1, .var.name = arg)
+  if (floor(sparsity * n^2) < 1) {
+    # round 1/n^2 up at the 4th decimal, so the value quoted is itself accepted
+    smallest <- ceiling(1e4 / n^2 - 1e-8) / 1e4
+    stop(
+      "`", arg, "` = ", format(sparsity), " gives floor(", format(sparsity),
+      " * ", n, "^2) = 0 non-zero entries for a ", n, " x ", n,
+      " matrix. Use `", arg, "` >= ", format(smallest), " (1 / ", n, "^2).",
+      call. = FALSE
+    )
+  }
+  invisible(TRUE)
 }

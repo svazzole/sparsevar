@@ -11,7 +11,8 @@
 #' \code{nobs = 250}).
 #' @param rho base value for the covariance matrix (default \code{rho = 0.5}).
 #' @param sparsity density (in percentage) of the number of nonzero elements
-#' of the VAR matrices (default \code{sparsity = 0.05}).
+#' of the VAR matrices (default \code{sparsity = 0.05}). It must be at least
+#' \code{1 / n^2}, so the default needs \code{n >= 5}.
 #' @param mu a vector containing the mean of the simulated process (default
 #' \code{mu = 0}).
 #' @param method which method to use to generate the VAR matrix. Possible values

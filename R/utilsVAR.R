@@ -728,7 +728,8 @@ apply_threshold <- function(a_mat, nr, nc, p,
     tr <- 1 / (p * nc * log(nr))
     # another threshold: tr <- 1 / sqrt(p * nc * log(nr))
   } else if (type == "hard") {
-    tr <- (nc)^(-0.49)
+    tr <- 1 / (p * nc * log(nr))
+    # tr <- (nc)^(-0.49)
   } else if (type == "theory") {
     # A missing scale silently degrades this to the bare scalar cutoff, which
     # is measurably the worse estimator, so it is an error rather than a

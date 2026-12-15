@@ -85,6 +85,16 @@
   string, which errored on objects carrying more than one class.
 - Removed a dead `center` override in `fit_vecm()` that never reached
   `fit_var()`. Behaviour is unchanged: the data was, and still is, centered.
+- `simulate_var()` and `simulate_varx()` hung forever whenever a density gave
+  fewer than one non-zero entry, i.e. `floor(sparsity * n^2) == 0`. With the
+  default `sparsity = 0.05` that is every `simulate_var(n = 1)` to `n = 4`,
+  and `simulate_varx()` with its defaults hung at `k = 1`. The generator
+  returned the all-zero matrix, and the stationarity loop, which redraws until
+  the spectral radius is non-zero, could never succeed. This was present in
+  1.0.0. These calls now stop immediately with an error naming the argument
+  and the smallest value that works (`1 / n^2`). `create_sparse_matrix()`
+  applies the same check, so it now errors where it used to return an
+  all-zero matrix, and it rejects a `sparsity` outside `[0, 1]`.
 
 # sparsevar 1.0.0
 

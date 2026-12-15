@@ -17,7 +17,8 @@ simulate_var(n, p, nobs, rho, sparsity, mu, method, covariance, ...)
 \item{rho}{base value for the covariance matrix (default \code{rho = 0.5}).}
 
 \item{sparsity}{density (in percentage) of the number of nonzero elements
-of the VAR matrices (default \code{sparsity = 0.05}).}
+of the VAR matrices (default \code{sparsity = 0.05}). It must be at least
+\code{1 / n^2}, so the default needs \code{n >= 5}.}
 
 \item{mu}{a vector containing the mean of the simulated process (default
 \code{mu = 0}).}

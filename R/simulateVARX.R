@@ -43,6 +43,12 @@ simulate_varx <- function(n = 40, k = 10, p = 1, m = 1, nobs = 250, rho = 0.5,
   # Opt has fixedMat as element: fixedMat <- opt$fixedMat
   snr <- opt$SNR
 
+  # Checked up front so the error names the block's own argument; an empty
+  # A1 or A3 block would otherwise loop forever in the stationarity redraw.
+  check_nonempty_density(sparsity_a1, n, "sparsity_a1")
+  check_nonempty_density(sparsity_a2, max(k, n), "sparsity_a2")
+  check_nonempty_density(sparsity_a3, k, "sparsity_a3")
+
   # Create a var object to save the matrices (the output)
   out <- list()
   attr(out, "class") <- "varx"

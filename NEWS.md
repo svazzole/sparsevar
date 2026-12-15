@@ -45,9 +45,10 @@
   because any non-zero number tested as `TRUE` and the value was then dropped.
   Numeric cutoffs are now honoured, and `threshold = 0`, a negative number, a
   vector, or a non-numeric value are errors instead of being silently coerced.
-- All three cutoffs now use the number of design rows, `T - p`, where they
-  previously used `T`. This shifts the `"soft"` and `"hard"` cutoffs slightly —
-  about 0.2% at `p = 1` and 1.0% at `p = 5`.
+- The `"soft"` cutoff now uses the number of design rows, `T - p`, where it
+  previously used `T`. This shifts it slightly: at `T = 100`, by about 0.2% at
+  `p = 1` and 1.1% at `p = 5`. `"theory"` uses `T - p` from the start. `"hard"`,
+  `n^(-0.49)`, does not depend on `T` and is unchanged.
 
 - `fit_var(..., scale = TRUE)` returned forecasts on the standardized scale
   while adding back the raw-scale column means, so they were wrong by a factor

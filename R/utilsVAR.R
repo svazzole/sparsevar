@@ -728,8 +728,11 @@ apply_threshold <- function(a_mat, nr, nc, p,
     tr <- 1 / (p * nc * log(nr))
     # another threshold: tr <- 1 / sqrt(p * nc * log(nr))
   } else if (type == "hard") {
-    tr <- 1 / (p * nc * log(nr))
-    # tr <- (nc)^(-0.49)
+    # Legacy cutoff, kept for back-compatibility. It does not depend on T or
+    # p, and at small n it is large (0.32 at n = 10). That is why "theory" is
+    # the default. It must not be redefined; tests/testthat/test_thresholds.R
+    # pins its value.
+    tr <- nc^(-0.49)
   } else if (type == "theory") {
     # A missing scale silently degrades this to the bare scalar cutoff, which
     # is measurably the worse estimator, so it is an error rather than a

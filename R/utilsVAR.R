@@ -57,15 +57,62 @@ validate_fit_options <- function(opt) {
   stop(paste(msgs, collapse = "\n  "), call. = FALSE)
 }
 
-# `alpha` is a known option because the ENET paths read it, but every ncvreg
-# call is made with alpha = 1, so on SCAD/MCP it was accepted and silently did
-# nothing. Warn, as resolve_threshold() does for a threshold_const it ignores.
-warn_ignored_alpha <- function(opt, penalty) {
-  if (!is.null(opt$alpha) && penalty != "ENET") {
+# Options that only some fit paths read. Each was accepted everywhere and
+# silently did nothing on the others; warn, as resolve_threshold() does for a
+# threshold_const it ignores. [[ ]] throughout: opt$lambda partially matches
+# lambdas_list.
+#
+# - `alpha`: every ncvreg call is made with alpha = 1, so ENET only.
+# - `lambda`, `lambdas_list`: only the ENET cross-validation path reads them;
+#   ncvreg's CV and the time-slice paths build their own grid and always take
+#   its minimum.
+check_path_options <- function(opt, penalty, method) {
+  if (!is.null(opt[["alpha"]]) && penalty != "ENET") {
     warning("`alpha` applies only to penalty = \"ENET\"; ignoring it for ",
             penalty, ".", call. = FALSE)
   }
+  if (!is.null(opt[["lambdas_list"]]) && (penalty != "ENET" || method != "cv")) {
+    warning("`lambdas_list` applies only to penalty = \"ENET\" with method = ",
+            "\"cv\"; ignoring it.", call. = FALSE)
+  }
+  lambda <- opt[["lambda"]]
+  if (is.null(lambda)) {
+    return(invisible(TRUE))
+  }
+  ok <- if (is.character(lambda)) {
+    length(lambda) == 1 && lambda %in% c("lambda.min", "lambda.1se")
+  } else {
+    length(lambda) == 1 && is.numeric(lambda) && is.finite(lambda) &&
+      lambda >= 0
+  }
+  if (!ok) {
+    stop("`lambda` must be \"lambda.min\", \"lambda.1se\" or a single ",
+         "non-negative number.", call. = FALSE)
+  }
+  if (penalty != "ENET" || method != "cv") {
+    warning("`lambda` applies only to penalty = \"ENET\" with method = ",
+            "\"cv\"; ignoring it.", call. = FALSE)
+  }
   invisible(TRUE)
+}
+
+# The lambda a cv.glmnet fit takes its coefficients at, and the CV error
+# there. Before C6 the coefficients, the reported $lambda and $mse could each
+# describe a different lambda. The CV error is known only on the fitted grid,
+# so a numeric `lambda` off the grid gets NA rather than a neighbour's error.
+resolve_cv_lambda <- function(fit, choice) {
+  if (is.null(choice)) {
+    choice <- "lambda.min"
+  }
+  value <- if (is.character(choice)) fit[[choice]] else choice
+  on_grid <- vapply(fit$lambda, function(l) isTRUE(all.equal(l, value)),
+                    logical(1))
+  ix <- which(on_grid)[1]
+  list(
+    value = value,
+    mse = if (is.na(ix)) NA_real_ else fit$cvm[ix],
+    mse_sd = if (is.na(ix)) NA_real_ else fit$cvsd[ix]
+  )
 }
 
 # Resolve the three-way `threshold` argument together with `threshold_type` and
@@ -290,7 +337,9 @@ standardization <- function(data, opt) {
   center <- ifelse(is.null(opt$center), TRUE, opt$center)
 
   if (center == TRUE) {
-    if (opt$method == "timeSlice") {
+    # [[ ]]: opt$method partially matches methodCov, and transform_data() is
+    # exported, so a direct call need not set method at all
+    if (identical(opt[["method"]], "timeSlice")) {
       leave_out <- ifelse(is.null(opt$leaveOut), 10, opt$leaveOut)
       m <- colMeans(data[1:(nr - leave_out), ])
     } else {

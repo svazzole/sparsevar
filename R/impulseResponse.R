@@ -97,6 +97,13 @@ check_impulse_zero <- function(irf) {
 error_bands_irf <- function(v, irf, alpha = 0.01, m = 100,
                             resampling = "bootstrap", ...) {
   stop_if_varx_fit(v, "error_bands_irf()")
+  # "bootstrapOLS" was withdrawn in 1.1.0: it was never documented and errored
+  # on every call. Checked first so a bad value fails before any refitting.
+  if (identical(resampling, "bootstrapOLS")) {
+    stop("resampling = \"bootstrapOLS\" was removed in sparsevar 1.1.0; ",
+         "use \"bootstrap\" or \"jackknife\".", call. = FALSE)
+  }
+  checkmate::assert_choice(resampling, c("bootstrap", "jackknife"))
   opt <- list(...)
   verbose <- ifelse(!is.null(opt$verbose), opt$verbose, TRUE)
   mode <- ifelse(!is.null(opt$mode), opt$mode, "fast")
@@ -243,11 +250,6 @@ error_bands_irf <- function(v, irf, alpha = 0.01, m = 100,
     attr(output, "resampling") <- "bootstrap"
   } else if (resampling == "jackknife") {
     output <- jackknife(v, irf, alpha = alpha, ...)
-  } else if (resampling == "bootstrapOLS") {
-    output <- bootstrap_ols(v, irf, alpha = alpha, ...)
-  } else {
-    stop("Unknown resampling method. Possible values are
-         \"bootstrap\" or \"jackknife\"")
   }
   output
 }
@@ -387,139 +389,6 @@ jackknife <- function(v, irf, mode = "fast", alpha, ...) {
 
   attr(output, "class") <- "irfBands"
   attr(output, "resampling") <- "jackknife"
-  output
-}
-
-
-bootstrap_ols <- function(v, irf, mode = "fast", alpha, ...) {
-  # If you want lambda: lambda <- v$lambda
-  p <- length(v$A)
-  nc <- ncol(v$A[[1]])
-  len <- dim(irf$irf)[3]
-  nr <- nrow(v$series)
-
-  opt <- list(...)
-  verbose <- ifelse(!is.null(opt$verbose), opt$verbose, TRUE)
-  mode <- ifelse(!is.null(opt$mode), opt$mode, "fast")
-  # Threshold: threshold <- ifelse(!is.null(opt$threshold),
-  #                                opt$threshold, FALSE)
-  # and its type: thresholdType <- ifelse(!is.null(opt$thresholdType),
-  #                                       opt$thresholdType, "soft")
-
-  irfs <- array(data = rep(0, len * nc^2 * nr), dim = c(nc, nc, len + 1, nr))
-  oirfs <- array(data = rep(0, len * nc^2 * nr), dim = c(nc, nc, len + 1, nr))
-
-  if (verbose == TRUE) {
-    cat("Step 1 of 2: bootstrappingOLS series and re-estimating VAR...\n")
-    pb <- utils::txtProgressBar(min = 0, max = nr, style = 3)
-  }
-
-  for (k in 1:nr) {
-    # create Xs and Ys (temp variables)
-    o <- bootstrapped_var(v)
-
-    n <- ncol(v$A[[1]])
-    nobs <- nrow(v$series)
-
-    big_a <- companion_var(v)
-
-    # Not needed: tr_dt <- transform_data(o, p = p,
-    #                                     opt = list(method = v$method,
-    #                                     scale = FALSE, center = TRUE))
-
-    non_zero_entries <- as.matrix(big_a != 0)
-
-    ## Create matrix R
-    t <- as.vector(non_zero_entries)
-    n <- sum(t != 0)
-    ix <- which(t != 0)
-    j <- 1:n
-
-    r <- matrix(0, ncol = n, nrow = length(t))
-    for (zz in 1:n) {
-      r[ix[zz], j[zz]] <- 1
-    }
-
-    # Not needed: x <- as.matrix(tr_dt$X)
-    y <- as.vector(t(o[-(1:p), ]))
-
-    # Metodo A MANO
-    s <- corpcor::invcov.shrink(v$residuals, verbose = FALSE)
-    g <- t(o[-nobs, ]) %*% o[-nobs, ] / nobs
-
-    v0 <- solve(t(r) %*% (kronecker(g, s) %*% r))
-    vv <- non_zero_entries
-    vv[non_zero_entries] <- diag(v0)
-    g1 <- solve(t(r) %*% (kronecker(t(o[-nobs, ]) %*% o[-nobs, ], s)) %*% r)
-    g2 <- t(r) %*% (kronecker(t(o[-nobs, ]), s))
-
-    g <- g1 %*% g2 # [ , (N+1):(length(y) + N)]
-    ga <- g %*% y
-
-    b1 <- vector(length = n * n)
-    b1 <- r %*% ga
-    a <- matrix(b1, ncol = n, byrow = FALSE)
-
-
-    m <- cbind(diag(x = 1, nrow = (nc * (p - 1)), ncol = (nc * (p - 1))),
-               matrix(0, nrow = (nc * (p - 1)), ncol = nc))
-    big_a <- rbind(a, m)
-
-    tmp_res <- get_irf(v0, big_a, len, irf$cholP)
-    irfs[, , , k] <- tmp_res$irf
-    oirfs[, , , k] <- tmp_res$oirf
-
-    if (verbose == TRUE) {
-      utils::setTxtProgressBar(pb, k)
-    }
-  }
-
-  if (verbose == TRUE) {
-    close(pb)
-    cat("Step 2 of 2: computing quantiles...\n")
-    pb <- utils::txtProgressBar(min = 0, max = (nc * nc), style = 3)
-  }
-
-  irf_ub <- array(data = rep(0, len * nc^2), dim = c(nc, nc, len))
-  irf_lb <- array(data = rep(0, len * nc^2), dim = c(nc, nc, len))
-  oirf_ub <- array(data = rep(0, len * nc^2), dim = c(nc, nc, len))
-  oirf_lb <- array(data = rep(0, len * nc^2), dim = c(nc, nc, len))
-
-  a <- alpha / 2
-  q_lb <- stats::qnorm(a)
-  q_ub <- stats::qnorm((1 - a))
-
-  for (i in 1:nc) {
-    for (j in 1:nc) {
-      for (k in 1:len) {
-        irf_ub[i, j, k] <- base::mean(irfs[i, j, k, ]) +
-          q_ub * stats::sd(irfs[i, j, k, ])
-        oirf_ub[i, j, k] <- base::mean(oirfs[i, j, k, ]) +
-          q_ub * stats::sd(oirfs[i, j, k, ])
-        irf_lb[i, j, k] <- base::mean(irfs[i, j, k, ]) +
-          q_lb * stats::sd(irfs[i, j, k, ])
-        oirf_lb[i, j, k] <- base::mean(oirfs[i, j, k, ]) +
-          q_lb * stats::sd(oirfs[i, j, k, ])
-      }
-      if (verbose == TRUE) {
-        utils::setTxtProgressBar(pb, (i - 1) * nc + j)
-      }
-    }
-  }
-
-  if (verbose == TRUE) {
-    close(pb)
-  }
-
-  output <- list()
-
-  output$irfUB <- irf_ub
-  output$oirfUB <- oirf_ub
-  output$irfLB <- irf_lb
-  output$oirfLB <- oirf_lb
-
-  attr(output, "class") <- "irfBands"
-  attr(output, "resampling") <- "bootstrapOLS"
   output
 }
 

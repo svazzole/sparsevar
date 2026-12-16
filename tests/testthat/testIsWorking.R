@@ -85,21 +85,21 @@ test_that("D7: each resampling scheme labels its own output", {
   eb_jack <- sparsevar::error_bands_irf(fit, irf, verbose = FALSE,
                                         resampling = "jackknife")
   expect_equal(attr(eb_jack, "resampling"), "jackknife")
+})
 
-  # bootstrap_ols() used to label its output "jackknife" too, which is what made
-  # the D6 guard unreliable; it now says "bootstrapOLS". That cannot be asserted
-  # end-to-end because the bootstrapOLS path is broken independently of this fix
-  # (p = 1: "$ operator is invalid for atomic vectors"; p = 2: a solve()
-  # conformability error). When that path is repaired, replace this with a
-  # positive check that the attribute reads "bootstrapOLS".
-  # suppressWarnings() because that path also warns about a matrix shape
-  # mismatch on its way to failing; the error is what we are pinning here
-  expect_error(
-    suppressWarnings(
-      sparsevar::error_bands_irf(fit, irf, m = 20, verbose = FALSE,
-                                 resampling = "bootstrapOLS")
-    )
-  )
+test_that("C1: resampling = \"bootstrapOLS\" is withdrawn, loudly", {
+  sim <- sparsevar::simulate_var(n = 4, p = 1, nobs = 120, sparsity = 0.3)
+  fit <- sparsevar::fit_var(sim$series, p = 1)
+  irf <- sparsevar::impulse_response(fit, len = 5)
+  # it errored on every call before; now it errors at once, by name
+  expect_error(sparsevar::error_bands_irf(fit, irf, verbose = FALSE,
+                                          resampling = "bootstrapOLS"),
+               "removed in sparsevar 1.1.0")
+  expect_error(sparsevar::error_bands_irf(fit, irf, verbose = FALSE,
+                                          resampling = "bootsrap"),
+               "bootstrap")
+  expect_false(exists("bootstrap_ols", envir = asNamespace("sparsevar"),
+                      inherits = FALSE))
 })
 
 test_that("D6: test_granger refuses non-bootstrap error bands", {

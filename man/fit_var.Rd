@@ -39,6 +39,13 @@ for SCAD and MCP;
 (\code{"mse"} or \code{"mae"});
 \code{nlambda}: the number of lambdas to use in the cross
 validation (default = 100);
+\code{lambda}: with \code{method = "cv"}, the lambda the coefficients are
+taken at: \code{"lambda.min"} (default), \code{"lambda.1se"} or a number;
+ignored, with a warning, for SCAD, MCP and \code{method = "timeSlice"},
+which always use their own minimum;
+\code{lambdas_list}: with \code{method = "cv"}, a grid of lambdas for
+cross validation to search instead of the default path; ignored, with a
+warning, where \code{lambda} is;
 \code{leaveOut}: in the time slice validation leave out the
 last \code{leaveOutLast} observations (default = 15);
 \code{horizon}: the forecast horizon used to score the time-slice
@@ -51,7 +58,11 @@ of the process
 
 \code{fit} the results of the penalized LS estimation
 
-\code{mse} the mean square error of the cross validation
+\code{lambda} the lambda the coefficients were taken at
+
+\code{mse}, \code{mse_sd} the cross-validation error at that
+lambda and its standard error; \code{NA} if \code{lambda} was given as a
+number that is not on the cross-validation grid
 
 \code{time} elapsed time for the estimation
 

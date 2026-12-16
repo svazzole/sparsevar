@@ -34,6 +34,13 @@
 #' (\code{"mse"} or \code{"mae"});
 #' \code{nlambda}: the number of lambdas to use in the cross
 #' validation (default = 100);
+#' \code{lambda}: with \code{method = "cv"}, the lambda the coefficients are
+#' taken at: \code{"lambda.min"} (default), \code{"lambda.1se"} or a number;
+#' ignored, with a warning, for SCAD, MCP and \code{method = "timeSlice"},
+#' which always use their own minimum;
+#' \code{lambdas_list}: with \code{method = "cv"}, a grid of lambdas for
+#' cross validation to search instead of the default path; ignored, with a
+#' warning, where \code{lambda} is;
 #' \code{leaveOut}: in the time slice validation leave out the
 #' last \code{leaveOutLast} observations (default = 15);
 #' \code{horizon}: the forecast horizon used to score the time-slice
@@ -107,7 +114,10 @@
 #' @return \code{A} the list (of length \code{p}) of the estimated matrices
 #' of the process
 #' @return \code{fit} the results of the penalized LS estimation
-#' @return \code{mse} the mean square error of the cross validation
+#' @return \code{lambda} the lambda the coefficients were taken at
+#' @return \code{mse}, \code{mse_sd} the cross-validation error at that
+#' lambda and its standard error; \code{NA} if \code{lambda} was given as a
+#' number that is not on the cross-validation grid
 #' @return \code{time} elapsed time for the estimation
 #' @return \code{residuals} the time series of the residuals
 #' @return \code{threshold}, \code{threshold_type}, \code{threshold_const}
@@ -128,7 +138,7 @@ fit_var <- function(data, p = 1, penalty = "ENET", method = "cv", ...) {
 
   opt <- list(...)
   validate_fit_options(opt)
-  warn_ignored_alpha(opt, penalty)
+  check_path_options(opt, penalty, method)
 
   # convert data to matrix
   if (!is.matrix(data)) {
@@ -172,11 +182,13 @@ cv_var <- function(data, p, penalty = "ENET", opt = NULL) {
     fit <- cv_var_enet(tr_dt$X, tr_dt$y, nvar = nc, opt)
     elapsed <- Sys.time() - t
 
-    # extract what is needed
-    lambda <- ifelse(is.null(opt$lambda), "lambda.min", opt$lambda)
+    # [[ ]], not $: opt$lambda partially matched lambdas_list when that was
+    # given alone, so the coefficients came from lambdas_list[1] while
+    # $lambda reported the CV minimum (C6).
+    lam <- resolve_cv_lambda(fit, opt[["lambda"]])
 
     # extract the coefficients and reshape the matrix
-    a_vector <- stats::coef(fit, s = lambda)
+    a_vector <- stats::coef(fit, s = lam$value)
     a <- matrix(
       a_vector[2:length(a_vector)],
       nrow = nc,
@@ -184,7 +196,9 @@ cv_var <- function(data, p, penalty = "ENET", opt = NULL) {
       byrow = TRUE
     )
 
-    mse <- min(fit$cvm)
+    lambda_used <- lam$value
+    mse <- lam$mse
+    mse_sd <- lam$mse_sd
   } else if (penalty == "SCAD") {
     # convert from sparse matrix to std matrix (SCAD does not work with sparse
     # matrices)
@@ -203,7 +217,9 @@ cv_var <- function(data, p, penalty = "ENET", opt = NULL) {
       ncol = nc * p,
       byrow = TRUE
     )
-    mse <- min(fit$cve)
+    lambda_used <- fit$lambda.min
+    mse <- fit$cve[fit$min]
+    mse_sd <- fit$cvse[fit$min]
   } else if (penalty == "MCP") {
     # convert from sparse matrix to std matrix (MCP does not work with sparse
     # matrices)
@@ -222,7 +238,9 @@ cv_var <- function(data, p, penalty = "ENET", opt = NULL) {
       ncol = nc * p,
       byrow = TRUE
     )
-    mse <- min(fit$cve)
+    lambda_used <- fit$lambda.min
+    mse <- fit$cve[fit$min]
+    mse_sd <- fit$cvse[fit$min]
   } else {
     # Unknown penalty error
     stop("Unknown penalty. Available penalties are: ENET, SCAD, MCP.")
@@ -238,15 +256,6 @@ cv_var <- function(data, p, penalty = "ENET", opt = NULL) {
   # Now that we have the matrices compute the residuals
   res <- compute_residuals(tr_dt$series, a)
 
-  # To extract the sd of mse
-  if (penalty == "ENET") {
-    ix <- which(fit$cvm == min(fit$cvm))
-    mse_sd <- fit$cvsd[ix]
-  } else {
-    ix <- which(fit$cve == min(fit$cve))
-    mse_sd <- fit$cvse[ix]
-  }
-
   # Create the output
   output <- list()
   output$mu <- tr_dt$mu
@@ -258,8 +267,8 @@ cv_var <- function(data, p, penalty = "ENET", opt = NULL) {
     output$fit <- fit
   }
 
-  # Return the "best" lambda
-  output$lambda <- fit$lambda.min
+  # the lambda the coefficients were taken at, not necessarily the CV minimum
+  output$lambda <- lambda_used
 
   output$mse <- mse
   output$mse_sd <- mse_sd

@@ -20,6 +20,10 @@
   when the default is used; it will be removed in 1.2.0. Set
   `threshold_type = "soft"` for the previous behaviour.
 
+- `error_bands_irf(resampling = "bootstrapOLS")` has been removed. It was
+  never documented and failed with an error on every call; it now stops at
+  once saying it was removed. `resampling` must be `"bootstrap"` or
+  `"jackknife"`, and any other value is an error before any refitting is done.
 - `error_bands_irf()` (bootstrap and jackknife) now refits with the settings
   the fit was produced with. Previously it thresholded its refits only if the
   threshold options were passed to it again. The default was `FALSE`, so the
@@ -95,12 +99,26 @@
   vector rather than an `n x 1` matrix.
 - `print()` on a `simulate_varx()` result showed `Sparse VARX(0)` and `NULL`
   dimensions. It now reports the simulated blocks.
-- `fit_var()` and `fit_varx()` accepted `alpha` with `penalty = "SCAD"` or
-  `"MCP"` and silently ignored it: those paths always call `ncvreg` with
-  `alpha = 1`. They now warn that `alpha` applies only to `"ENET"`. Results
-  are unchanged.
-- `error_bands_irf(resampling = "bootstrapOLS")` labelled its output
-  `"jackknife"`. It now reports `"bootstrapOLS"`.
+- `fit_var(..., lambdas_list = )` took its coefficients at the *first* value
+  of the grid rather than at the lambda cross-validation selected, while
+  reporting the selected one in `$lambda`. The option `lambda` was read as
+  `opt$lambda`, which partially matched `lambdas_list`. With the grid
+  `c(0.1, 0.05, 0.01)` on a 5-series example, CV selected 0.01 but the fit
+  had the 3 non-zeros of 0.1 instead of 14. Coefficients are now taken at the
+  selected lambda.
+- `fit_var(..., lambda = "lambda.1se")` took coefficients at the 1-SE lambda
+  but reported the CV minimum in `$lambda`, and `$mse` and `$mse_sd` at the
+  minimum too. All three now describe the lambda actually used. A numeric
+  `lambda` that is not on the CV grid gets `NA` for `$mse` and `$mse_sd`.
+  `lambda` must now be `"lambda.min"`, `"lambda.1se"` or a non-negative
+  number. It is now documented, together with `lambdas_list`.
+- `fit_var()` and `fit_varx()` accepted options that the chosen path never
+  reads, and silently ignored them. They now warn: `alpha` with SCAD or MCP,
+  which always call `ncvreg` with `alpha = 1`; and `lambda` or `lambdas_list`
+  with SCAD, MCP or `method = "timeSlice"`, which build their own grid and take
+  its minimum. Results are unchanged.
+- `transform_data()`, which is exported, failed when called without a
+  `method` option, and read `methodCov` in its place if that was given.
 - `method = "timeSlice"` selected its penalty parameter by scoring candidate
   coefficients, which are fitted on centered data, against the raw uncentered
   held-out observation. The validation error was therefore dominated by the

@@ -43,6 +43,13 @@ MCP;
 or \code{"mae"});
 \code{nlambda}: the number of lambdas to use in the cross validation
 (default = 100);
+\code{lambda}: with \code{method = "cv"}, the lambda the coefficients are
+taken at: \code{"lambda.min"} (default), \code{"lambda.1se"} or a number;
+ignored, with a warning, for SCAD, MCP and \code{method = "timeSlice"},
+which always use their own minimum;
+\code{lambdas_list}: with \code{method = "cv"}, a grid of lambdas for
+cross validation to search instead of the default path; ignored, with a
+warning, where \code{lambda} is;
 \code{leaveOut}: in the time slice validation leave out the last
 \code{leaveOutLast} observations (default = 15);
 \code{horizon}: the forecast horizon used to score the time-slice

@@ -43,7 +43,7 @@ test_that("sparsevar", {
 context("Testing Granger causality")
 
 test_that("test_granger returns a joint causality decision", {
-  sim <- sparsevar::simulate_var(n = 5, p = 2, nobs = 250, sparsity = 0.3)
+  sim <- sparsevar::simulate_var(n = 5, p = 2, nobs = 250, density = 0.3)
   fit <- sparsevar::fit_var(sim$series, p = 2)
   irf <- sparsevar::impulse_response(fit, len = 10)
   eb <- sparsevar::error_bands_irf(fit, irf, m = 50, verbose = FALSE)
@@ -75,7 +75,7 @@ test_that("test_granger returns a joint causality decision", {
 context("Correctness fixes (ticket 05)")
 
 test_that("D7: each resampling scheme labels its own output", {
-  sim <- sparsevar::simulate_var(n = 4, p = 1, nobs = 120, sparsity = 0.3)
+  sim <- sparsevar::simulate_var(n = 4, p = 1, nobs = 120, density = 0.3)
   fit <- sparsevar::fit_var(sim$series, p = 1)
   irf <- sparsevar::impulse_response(fit, len = 5)
 
@@ -88,7 +88,7 @@ test_that("D7: each resampling scheme labels its own output", {
 })
 
 test_that("C1: resampling = \"bootstrapOLS\" is withdrawn, loudly", {
-  sim <- sparsevar::simulate_var(n = 4, p = 1, nobs = 120, sparsity = 0.3)
+  sim <- sparsevar::simulate_var(n = 4, p = 1, nobs = 120, density = 0.3)
   fit <- sparsevar::fit_var(sim$series, p = 1)
   irf <- sparsevar::impulse_response(fit, len = 5)
   # it errored on every call before; now it errors at once, by name
@@ -103,7 +103,7 @@ test_that("C1: resampling = \"bootstrapOLS\" is withdrawn, loudly", {
 })
 
 test_that("D6: test_granger refuses non-bootstrap error bands", {
-  sim <- sparsevar::simulate_var(n = 4, p = 1, nobs = 120, sparsity = 0.3)
+  sim <- sparsevar::simulate_var(n = 4, p = 1, nobs = 120, density = 0.3)
   fit <- sparsevar::fit_var(sim$series, p = 1)
   irf <- sparsevar::impulse_response(fit, len = 5)
 
@@ -120,7 +120,7 @@ test_that("D6: test_granger refuses non-bootstrap error bands", {
 })
 
 test_that("D5: class checks survive objects with several classes", {
-  sim <- sparsevar::simulate_var(n = 4, p = 1, nobs = 120, sparsity = 0.3)
+  sim <- sparsevar::simulate_var(n = 4, p = 1, nobs = 120, density = 0.3)
   fit <- sparsevar::fit_var(sim$series, p = 1)
 
   expect_true(without_deprecation(sparsevar::check_is_var(fit)))
@@ -132,7 +132,7 @@ test_that("D5: class checks survive objects with several classes", {
 })
 
 test_that("D3: SCAD/MCP timeSlice fits along a full lambda path", {
-  sim <- sparsevar::simulate_var(n = 4, p = 1, nobs = 120, sparsity = 0.3)
+  sim <- sparsevar::simulate_var(n = 4, p = 1, nobs = 120, density = 0.3)
 
   # ncvreg warns when handed a single lambda; along a path it must not
   expect_silent(
@@ -161,7 +161,7 @@ test_that("D2: fit_vecm centers, and recovers the cointegrating vector", {
 
 test_that("D8: scale = TRUE forecasts come back on the data's own scale", {
   set.seed(11)
-  sim <- sparsevar::simulate_var(n = 5, p = 1, nobs = 200, sparsity = 0.3)
+  sim <- sparsevar::simulate_var(n = 5, p = 1, nobs = 200, density = 0.3)
   # deliberately heterogeneous scales and non-zero means
   d <- sweep(sim$series, 2, c(1, 10, 100, 0.1, 5), "*")
   d <- sweep(d, 2, c(100, 50, 0, -20, 200), "+")
@@ -186,7 +186,7 @@ test_that("D8: scale = TRUE forecasts come back on the data's own scale", {
 
 test_that("F1: residuals and lambda do not depend on where the series sits", {
   set.seed(101)
-  sim <- sparsevar::simulate_var(n = 5, p = 1, nobs = 200, sparsity = 0.3)
+  sim <- sparsevar::simulate_var(n = 5, p = 1, nobs = 200, density = 0.3)
   d0 <- sim$series
   # a pure location shift: nothing about the dynamics changes
   d1 <- sweep(d0, 2, c(100, 50, -20, 200, 7), "+")
@@ -220,7 +220,7 @@ test_that("F1: residuals and lambda do not depend on where the series sits", {
 # ---- ticket 17: the threshold API (specified by ticket 09) -------------------
 
 test_that("09.5: unknown options are an error, not silently ignored", {
-  sim <- sparsevar::simulate_var(n = 4, p = 1, nobs = 120, sparsity = 0.3)
+  sim <- sparsevar::simulate_var(n = 4, p = 1, nobs = 120, density = 0.3)
   d <- sim$series
 
   # the whole class of silent-typo bug
@@ -241,7 +241,7 @@ test_that("09.5: unknown options are an error, not silently ignored", {
 })
 
 test_that("09.1: threshold is three-way, and validated", {
-  sim <- sparsevar::simulate_var(n = 5, p = 1, nobs = 150, sparsity = 0.3)
+  sim <- sparsevar::simulate_var(n = 5, p = 1, nobs = 150, density = 0.3)
   d <- sim$series
 
   none <- sparsevar::fit_var(d, p = 1)
@@ -267,7 +267,7 @@ test_that("09.1: threshold is three-way, and validated", {
 })
 
 test_that("09.2: threshold_type defaults to theory, and takes three values", {
-  sim <- sparsevar::simulate_var(n = 5, p = 1, nobs = 150, sparsity = 0.3)
+  sim <- sparsevar::simulate_var(n = 5, p = 1, nobs = 150, density = 0.3)
   d <- sim$series
 
   set.seed(3)
@@ -286,7 +286,7 @@ test_that("09.2: threshold_type defaults to theory, and takes three values", {
 })
 
 test_that("09.6: threshold_const scales the theory cutoff only", {
-  sim <- sparsevar::simulate_var(n = 5, p = 1, nobs = 150, sparsity = 0.3)
+  sim <- sparsevar::simulate_var(n = 5, p = 1, nobs = 150, density = 0.3)
   d <- sim$series
 
   c1 <- sparsevar::fit_var(d, p = 1, threshold = TRUE,
@@ -344,7 +344,7 @@ test_that("09.7: end to end, theory keeps the support broadly stable", {
   # shared lambda, which is itself not scale-equivariant. So this asserts
   # broad agreement only.
   set.seed(303)
-  sim <- sparsevar::simulate_var(n = 5, p = 1, nobs = 250, sparsity = 0.3)
+  sim <- sparsevar::simulate_var(n = 5, p = 1, nobs = 250, density = 0.3)
   d <- sim$series
   d_u <- sweep(d, 2, c(1, 100, 0.01, 10, 5), "*")
 
@@ -360,7 +360,7 @@ test_that("09.7: end to end, theory keeps the support broadly stable", {
 
 test_that("09.7: theory needs a scale, and every fit path supplies one", {
   set.seed(55)
-  sim <- sparsevar::simulate_var(n = 4, p = 1, nobs = 150, sparsity = 0.3)
+  sim <- sparsevar::simulate_var(n = 4, p = 1, nobs = 150, density = 0.3)
   d <- sim$series
 
   # a missing scale silently degrades to the bare scalar cutoff, so it errors
@@ -415,7 +415,7 @@ test_that("09.7: the cutoff uses T - p design rows, not T", {
 
 test_that("09.7: under scale = TRUE the cutoff is unscaled, by design", {
   set.seed(77)
-  sim <- sparsevar::simulate_var(n = 4, p = 1, nobs = 200, sparsity = 0.3)
+  sim <- sparsevar::simulate_var(n = 4, p = 1, nobs = 200, density = 0.3)
   d <- sweep(sim$series, 2, c(1, 50, 0.2, 8), "*")
 
   # scale = TRUE already puts the coefficients on a common scale, so s_j = 1

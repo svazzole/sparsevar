@@ -6,8 +6,8 @@
 test_that("C2d: simulate_var() rejects a misspelled argument", {
   expect_error(sparsevar::simulate_var(N = 4),
                "unknown option \"N\" - did you mean \"n\"\\?")
-  expect_error(sparsevar::simulate_var(n = 5, nobs = 100, sparsty = 0.2),
-               "did you mean \"sparsity\"")
+  expect_error(sparsevar::simulate_var(n = 5, nobs = 100, densty = 0.2),
+               "did you mean \"density\"")
 })
 
 test_that("C2d: the documented muMat spelling is caught, mu_mat works", {
@@ -20,25 +20,25 @@ test_that("C2d: the documented muMat spelling is caught, mu_mat works", {
 })
 
 test_that("C2d: simulate_varx() and create_sparse_matrix() validate too", {
-  expect_error(sparsevar::simulate_varx(n = 4, k = 2, sparsity_a1 = 0.3,
-                                        sparsty_a2 = 0.9),
-               "did you mean \"sparsity_a2\"")
+  expect_error(sparsevar::simulate_varx(n = 4, k = 2, density_a1 = 0.3,
+                                        densty_a2 = 0.9),
+               "did you mean \"density_a2\"")
   # simulate_var's fixedMat is not something simulate_varx() reads
-  expect_error(sparsevar::simulate_varx(n = 4, k = 2, sparsity_a1 = 0.3,
+  expect_error(sparsevar::simulate_varx(n = 4, k = 2, density_a1 = 0.3,
                                         fixedMat = list()),
                "unknown option \"fixedMat\"")
-  expect_error(sparsevar::create_sparse_matrix(n = 5, sparsity = 0.2,
+  expect_error(sparsevar::create_sparse_matrix(n = 5, density = 0.2,
                                                sdmat = 2),
                "did you mean \"sd_mat\"")
   set.seed(2)
-  m <- sparsevar::create_sparse_matrix(n = 5, sparsity = 0.2, sd_mat = 2)
+  m <- sparsevar::create_sparse_matrix(n = 5, density = 0.2, sd_mat = 2)
   expect_identical(dim(m), c(5L, 5L))
 })
 
 test_that("C2d: decompose_pi() takes no options", {
   set.seed(2)
   d <- apply(sparsevar::simulate_var(n = 4, p = 1, nobs = 200,
-                                     sparsity = 0.3)$series, 2, cumsum) + 50
+                                     density = 0.3)$series, 2, cumsum) + 50
   v <- sparsevar::fit_vecm(d, p = 1)
   expect_error(sparsevar::decompose_pi(v, 1, method = "x"),
                "unknown option \"method\"")
@@ -53,7 +53,7 @@ test_that("C2d: decompose_pi() takes no options", {
 test_that("C2e: mode = \"slow\" reaches the jackknife", {
   set.seed(1)
   d <- sparsevar::simulate_var(n = 4, p = 1, nobs = 150,
-                               sparsity = 0.3)$series
+                               density = 0.3)$series
   f <- sparsevar::fit_var(d, p = 1)
   irf <- sparsevar::impulse_response(f, len = 5)
   set.seed(3)
@@ -70,7 +70,7 @@ test_that("C2e: mode = \"slow\" reaches the jackknife", {
 test_that("C2e: mode must be \"fast\" or \"slow\"", {
   set.seed(1)
   d <- sparsevar::simulate_var(n = 4, p = 1, nobs = 120,
-                               sparsity = 0.3)$series
+                               density = 0.3)$series
   f <- sparsevar::fit_var(d, p = 1)
   irf <- sparsevar::impulse_response(f, len = 5)
   # used to fall through to the slow branch
@@ -84,7 +84,7 @@ test_that("C2e: mode must be \"fast\" or \"slow\"", {
 test_that("C2f: every fit path reports mse_sd", {
   set.seed(1)
   d <- sparsevar::simulate_var(n = 4, p = 1, nobs = 150,
-                               sparsity = 0.3)$series
+                               density = 0.3)$series
   dv <- apply(d, 2, cumsum) + 50
   for (meth in c("cv", "timeSlice")) {
     f <- sparsevar::fit_var(d, p = 1, method = meth)
@@ -112,7 +112,7 @@ test_that("A1: the package's own calls do not warn", {
   on.exit(grDevices::dev.off(), add = TRUE)
   set.seed(1)
   d <- sparsevar::simulate_var(n = 4, p = 1, nobs = 120,
-                               sparsity = 0.3)$series
+                               density = 0.3)$series
   expect_no_warning({
     f <- sparsevar::fit_var(d, p = 1)
     sparsevar::fit_var(d, p = 1, penalty = "SCAD", method = "timeSlice")

@@ -1,12 +1,12 @@
 #' @title Create Sparse Matrix
 #'
-#' @description Creates a sparse square matrix with a given sparsity and
-#' distribution.
+#' @description Creates a sparse square matrix with a given density of
+#' non-zero entries and a given distribution for them.
 #'
 #' @param n the dimension of the square matrix
-#' @param sparsity the density of non zero elements: the matrix has
-#' \code{floor(sparsity * n^2)} of them. It must be at least \code{1 / n^2},
-#' so that the matrix has at least one non-zero entry.
+#' @param density the proportion of non-zero entries, in \code{(0, 1]}: the
+#' matrix has \code{max(1, floor(density * n^2))} of them, so a density too
+#' small for an \code{n x n} matrix still gives one non-zero entry.
 #' @param method the method used to generate the entries of the matrix.
 #' Possible values are \code{"normal"} (default) or \code{"bimodal"}.
 #' @param stationary should the spectral radius of the matrix be smaller than 1?
@@ -15,28 +15,34 @@
 #' default = 1)
 #' @param ... other options for the matrix (you can specify the mean
 #' \code{mu_mat} and the standard deviation \code{sd_mat}).
+#' @param sparsity deprecated alias of \code{density}, which is what it always
+#' meant. Warns once per session.
 #' @return An nxn sparse matrix.
 #' @examples
 #' M <- create_sparse_matrix(
-#'   n = 30, sparsity = 0.05, method = "normal",
+#'   n = 30, density = 0.05, method = "normal",
 #'   stationary = TRUE
 #' )
 #' @export
 create_sparse_matrix <- function(
   n,
-  sparsity,
+  density,
   method = "normal",
   stationary = FALSE,
   p = 1,
-  ...
+  ...,
+  sparsity
 ) {
+  if (!missing(sparsity)) {
+    density <- renamed_density(sparsity, !missing(density),
+                               "density", "sparsity")
+  }
   opt <- list(...)
   validate_options(opt, c("mu_mat", "sd_mat"),
                    names(formals(create_sparse_matrix)))
   mu <- ifelse(!is.null(opt$mu_mat), opt$mu_mat, 0)
   sd <- ifelse(!is.null(opt$sd_mat), opt$sd_mat, 1)
-  check_nonempty_density(sparsity, n)
-  non_zero_elms <- floor(sparsity * (n^2))
+  non_zero_elms <- density_count(density, n)
 
   if (method == "normal") {
     # normal distributed nonzero entries
@@ -67,7 +73,7 @@ create_sparse_matrix <- function(
     d <- diag(e)
     p <- matrix(0, n, n)
     while (det(p) == 0) {
-      p <- create_sparse_matrix(n = n, sparsity = 1, method = "bimodal")
+      p <- create_sparse_matrix(n = n, density = 1, method = "bimodal")
     }
     a_mat <- solve(p) %*% d %*% p
     stationary <- FALSE
@@ -79,27 +85,49 @@ create_sparse_matrix <- function(
   if (stationary == TRUE) {
     # if spectral radius < 1 is needed, return the re-normalized matrix
     k <- 1
-    a_mat <- 1 / (k * base::sqrt(p * sparsity * n * sd)) * a_mat
+    # The nominal density, as before, wherever it gives at least one entry,
+    # so every matrix that could be drawn before is drawn bit-identically.
+    # Below that, the one entry actually drawn: the nominal value would blow
+    # the entry up by sqrt(1 / (density * n^2)).
+    eff_density <- max(density, 1 / n^2)
+    a_mat <- 1 / (k * base::sqrt(p * eff_density * n * sd)) * a_mat
   }
   a_mat
 }
 
-# The generator draws floor(sparsity * n^2) non-zero entries. When that is 0 it
-# returns the all-zero matrix, and the simulators' stationarity loops, which
-# redraw until the spectral radius is non-zero, never terminate. So an empty
-# density is an error here, naming the smallest value that yields one entry.
-# `arg` is the caller's argument name, so simulate_varx() can name its block.
-check_nonempty_density <- function(sparsity, n, arg = "sparsity") {
-  checkmate::assert_number(sparsity, lower = 0, upper = 1, .var.name = arg)
-  if (floor(sparsity * n^2) < 1) {
-    # round 1/n^2 up at the 4th decimal, so the value quoted is itself accepted
-    smallest <- ceiling(1e4 / n^2 - 1e-8) / 1e4
-    stop(
-      "`", arg, "` = ", format(sparsity), " gives floor(", format(sparsity),
-      " * ", n, "^2) = 0 non-zero entries for a ", n, " x ", n,
-      " matrix. Use `", arg, "` >= ", format(smallest), " (1 / ", n, "^2).",
-      call. = FALSE
-    )
+# The number of non-zero entries for a density, validated. An all-zero matrix
+# is never returned: the simulators' stationarity loops redraw until the
+# spectral radius is non-zero, so an empty matrix used to hang them forever
+# (C5), and 1.1.0 at first made that an error. A density too small for the
+# matrix now rounds up to one entry instead (C4), so small systems simulate
+# with the default density. `arg` is the caller's argument name, so
+# simulate_varx() can name its block.
+density_count <- function(density, n, arg = "density") {
+  checkmate::assert_number(density, lower = 0, upper = 1, .var.name = arg)
+  if (density == 0) {
+    stop("`", arg, "` must be > 0: an all-zero coefficient matrix cannot be ",
+         "drawn to a non-zero spectral radius.", call. = FALSE)
   }
-  invisible(TRUE)
+  max(1, floor(density * n^2))
+}
+
+# C4: `sparsity` set the proportion of *non-zero* entries, so sparsity = 0.8
+# meant a dense matrix. It is renamed `density`; the old name still works,
+# warns once per session per name, and cannot be combined with the new one.
+sparsity_renamed <- new.env(parent = emptyenv())
+
+renamed_density <- function(value, new_given, new, old) {
+  if (new_given) {
+    stop("Give `", new, "` or its deprecated alias `", old, "`, not both.",
+         call. = FALSE)
+  }
+  if (!isTRUE(sparsity_renamed[[old]])) {
+    sparsity_renamed[[old]] <- TRUE
+    .Deprecated(msg = paste0(
+      "`", old, "` is deprecated; use `", new, "`. It has always set the ",
+      "proportion of non-zero entries, which is what `", new, "` names. ",
+      "Shown once per session."
+    ))
+  }
+  value
 }

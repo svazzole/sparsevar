@@ -7,7 +7,7 @@
 
 ts_data <- function() {
   set.seed(5)
-  sparsevar::simulate_var(n = 5, p = 1, nobs = 200, sparsity = 0.25)$series + 3
+  sparsevar::simulate_var(n = 5, p = 1, nobs = 200, density = 0.25)$series + 3
 }
 
 test_that("C3: time-slice fits report the full sample", {

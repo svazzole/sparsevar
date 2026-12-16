@@ -6,8 +6,8 @@
 varx_case <- function(k = 1, p = 1, m = 1, seed = 3) {
   set.seed(seed)
   sx <- sparsevar::simulate_varx(n = 4, k = k, p = p, m = m, nobs = 150,
-                                 sparsity_a1 = 0.3,
-                                 sparsity_a3 = if (k == 1) 1 else 0.5)
+                                 density_a1 = 0.3,
+                                 density_a3 = if (k == 1) 1 else 0.5)
   list(y = sx$series, x = as.matrix(sx$Xt), sim = sx)
 }
 

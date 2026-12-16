@@ -4,7 +4,8 @@
 \alias{simulate_var}
 \title{VAR simulation}
 \usage{
-simulate_var(n, p, nobs, rho, sparsity, mu, method, covariance, ...)
+simulate_var(n, p, nobs, rho, density, mu, method, covariance, ...,
+  sparsity)
 }
 \arguments{
 \item{n}{dimension of the time series (default \code{n = 100}).}
@@ -16,9 +17,10 @@ simulate_var(n, p, nobs, rho, sparsity, mu, method, covariance, ...)
 
 \item{rho}{base value for the covariance matrix (default \code{rho = 0.5}).}
 
-\item{sparsity}{density (in percentage) of the number of nonzero elements
-of the VAR matrices (default \code{sparsity = 0.05}). It must be at least
-\code{1 / n^2}, so the default needs \code{n >= 5}.}
+\item{density}{the proportion of non-zero entries in each VAR matrix, in
+\code{(0, 1]} (default \code{density = 0.05}). A density too small for an
+\code{n x n} matrix gives one non-zero entry; see
+\code{\link{create_sparse_matrix}}.}
 
 \item{mu}{a vector containing the mean of the simulated process (default
 \code{mu = 0}).}
@@ -38,6 +40,9 @@ Possible values: \code{"Toeplitz"}, \code{"block1"}, \code{"block2"},
 \code{fixedMat}: a list of \code{p} matrices to use as the VAR
 coefficients instead of drawing them at random.
 Any other name is an error.}
+
+\item{sparsity}{deprecated alias of \code{density}, which is what it always
+meant. Warns once per session.}
 }
 \value{
 A a list of NxN matrices ordered by lag

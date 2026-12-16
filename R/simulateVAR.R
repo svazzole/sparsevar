@@ -3,16 +3,18 @@
 #' @description This function generates a simulated multivariate VAR time
 #' series.
 #'
-#' @usage simulate_var(n, p, nobs, rho, sparsity, mu, method, covariance, ...)
+#' @usage simulate_var(n, p, nobs, rho, density, mu, method, covariance, ...,
+#'   sparsity)
 #'
 #' @param n dimension of the time series (default \code{n = 100}).
 #' @param p number of lags of the VAR model (default \code{p = 1}).
 #' @param nobs number of observations to be generated (default
 #' \code{nobs = 250}).
 #' @param rho base value for the covariance matrix (default \code{rho = 0.5}).
-#' @param sparsity density (in percentage) of the number of nonzero elements
-#' of the VAR matrices (default \code{sparsity = 0.05}). It must be at least
-#' \code{1 / n^2}, so the default needs \code{n >= 5}.
+#' @param density the proportion of non-zero entries in each VAR matrix, in
+#' \code{(0, 1]} (default \code{density = 0.05}). A density too small for an
+#' \code{n x n} matrix gives one non-zero entry; see
+#' \code{\link{create_sparse_matrix}}.
 #' @param mu a vector containing the mean of the simulated process (default
 #' \code{mu = 0}).
 #' @param method which method to use to generate the VAR matrix. Possible values
@@ -28,6 +30,8 @@
 #' \code{fixedMat}: a list of \code{p} matrices to use as the VAR
 #' coefficients instead of drawing them at random.
 #' Any other name is an error.
+#' @param sparsity deprecated alias of \code{density}, which is what it always
+#' meant. Warns once per session.
 #'
 #' @return A a list of NxN matrices ordered by lag
 #' @return data a list with two elements: \code{series} the multivariate
@@ -36,9 +40,13 @@
 #'
 #' @export
 simulate_var <- function(n = 100, p = 1, nobs = 250,
-                         rho = 0.5, sparsity = 0.05,
+                         rho = 0.5, density = 0.05,
                          mu = 0, method = "normal",
-                         covariance = "Toeplitz", ...) {
+                         covariance = "Toeplitz", ..., sparsity) {
+  if (!missing(sparsity)) {
+    density <- renamed_density(sparsity, !missing(density),
+                               "density", "sparsity")
+  }
   opt <- list(...)
   # Options this function reads from `...`. A misspelled *argument* lands in
   # `...` as well, which is why simulate_var(N = 4) used to simulate the
@@ -50,7 +58,7 @@ simulate_var <- function(n = 100, p = 1, nobs = 250,
   checkmate::assert_count(p, positive = TRUE)
   checkmate::assert_count(nobs, positive = TRUE)
 
-  checkmate::assert_number(sparsity, lower = 0)
+  density_count(density, n)
 
   checkmate::assert_choice(method, c("normal", "bimodal"))
   checkmate::assert_choice(covariance,
@@ -78,13 +86,13 @@ simulate_var <- function(n = 100, p = 1, nobs = 250,
     stable <- FALSE
     while (!stable) {
       for (i in 1:p) {
-        out$A[[i]] <- create_sparse_matrix(sparsity = sparsity, n = n,
+        out$A[[i]] <- create_sparse_matrix(density = density, n = n,
                                            method = method, stationary = TRUE,
                                            p = p,
                                            mu_mat = opt$mu_mat, sd_mat = opt$sd_mat)
         l <- max(Mod(eigen(out$A[[i]])$values))
         while ((l > 1) || (l == 0)) {
-          out$A[[i]] <- create_sparse_matrix(sparsity = sparsity, n = n,
+          out$A[[i]] <- create_sparse_matrix(density = density, n = n,
                                              method = method, stationary = TRUE,
                                              p = p,
                                              mu_mat = opt$mu_mat, sd_mat = opt$sd_mat)
@@ -176,9 +184,10 @@ generate_var_series <- function(nobs, mu, ar, sigma, skip = 200) {
     zt[it, ] <- mu + tmp
   }
 
-  # skip the first skip points to initialize the series
-  zt <- zt[(1 + skip):n_t, ]
-  at <- at[(1 + skip):n_t, ]
+  # skip the first skip points to initialize the series. drop = FALSE: a
+  # single series must stay a one-column matrix
+  zt <- zt[(1 + skip):n_t, , drop = FALSE]
+  at <- at[(1 + skip):n_t, , drop = FALSE]
 
   out <- list()
   out$series <- zt

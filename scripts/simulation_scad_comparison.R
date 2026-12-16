@@ -19,7 +19,7 @@ n_simulations <- 100       # Number of simulations
 n_vars <- 10               # Dimension of VAR
 p <- 1                     # VAR order (lag)
 n_obs <- 200               # Number of observations
-sparsity <- 0.8            # Sparsity of the VAR matrix
+sparsity <- 0.8            # density: proportion of non-zero entries
 rho <- 0.5                 # Base covariance value
 
 # Define estimation methods to compare
@@ -56,7 +56,7 @@ for (sim in seq_len(n_simulations)) {
       p = p,
       nobs = n_obs,
       rho = rho,
-      sparsity = sparsity,
+      density = sparsity,
       method = "normal",
       covariance = "Toeplitz"
     )

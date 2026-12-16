@@ -1,6 +1,6 @@
 test_that("21.1: print.var returns a compact summary, not the raw list", {
   set.seed(101)
-  sim <- sparsevar::simulate_var(n = 5, p = 2, nobs = 120, sparsity = 0.3)
+  sim <- sparsevar::simulate_var(n = 5, p = 2, nobs = 120, density = 0.3)
   f <- sparsevar::fit_var(sim$series, p = 2, penalty = "ENET", method = "cv")
 
   out <- capture.output(print(f))
@@ -16,7 +16,7 @@ test_that("21.1: print.var returns a compact summary, not the raw list", {
 
 test_that("21.1: print methods return their argument invisibly", {
   set.seed(102)
-  sim <- sparsevar::simulate_var(n = 4, p = 1, nobs = 100, sparsity = 0.3)
+  sim <- sparsevar::simulate_var(n = 4, p = 1, nobs = 100, density = 0.3)
   f <- sparsevar::fit_var(sim$series, p = 1)
 
   # capture.output keeps the method's own output out of the test log
@@ -28,7 +28,7 @@ test_that("21.1: print methods return their argument invisibly", {
 
 test_that("21.1: the reported non-zero count matches the coefficients", {
   set.seed(103)
-  sim <- sparsevar::simulate_var(n = 5, p = 2, nobs = 120, sparsity = 0.3)
+  sim <- sparsevar::simulate_var(n = 5, p = 2, nobs = 120, density = 0.3)
   f <- sparsevar::fit_var(sim$series, p = 2)
 
   nz <- sum(vapply(f$A, function(a) sum(a != 0), numeric(1)))
@@ -43,7 +43,7 @@ test_that("21.1: the reported non-zero count matches the coefficients", {
 
 test_that("21.1: print.var works on a simulated object, which has no penalty", {
   set.seed(104)
-  sim <- sparsevar::simulate_var(n = 4, p = 1, nobs = 100, sparsity = 0.3)
+  sim <- sparsevar::simulate_var(n = 4, p = 1, nobs = 100, density = 0.3)
 
   out <- capture.output(print(sim))
 
@@ -56,7 +56,7 @@ test_that("21.1: print.var works on a simulated object, which has no penalty", {
 
 test_that("21.3: summary.var reports density per lag, and they sum correctly", {
   set.seed(105)
-  sim <- sparsevar::simulate_var(n = 5, p = 2, nobs = 120, sparsity = 0.3)
+  sim <- sparsevar::simulate_var(n = 5, p = 2, nobs = 120, density = 0.3)
   f <- sparsevar::fit_var(sim$series, p = 2)
   s <- summary(f)
 
@@ -69,7 +69,7 @@ test_that("21.3: summary.var reports density per lag, and they sum correctly", {
 
 test_that("21.3: summary residual_sd is per-equation, not the shrunk sigma", {
   set.seed(106)
-  sim <- sparsevar::simulate_var(n = 5, p = 2, nobs = 200, sparsity = 0.3)
+  sim <- sparsevar::simulate_var(n = 5, p = 2, nobs = 200, density = 0.3)
   f <- sparsevar::fit_var(sim$series, p = 2)
   s <- summary(f)
 
@@ -105,7 +105,7 @@ test_that("21.2: print.vecm reports the rank of Pi", {
 test_that("21.2: print.varx separates endogenous from exogenous", {
   set.seed(108)
   sx <- sparsevar::simulate_varx(n = 4, k = 2, p = 1, m = 1, nobs = 120,
-                                 sparsity_a1 = 0.3)
+                                 density_a1 = 0.3)
   f <- sparsevar::fit_varx(sx$series, p = 1, xt_matrix = sx$Xt, m = 1)
 
   # C2a: a fitted VARX is c("varx", "var"), so it dispatches to print.varx()

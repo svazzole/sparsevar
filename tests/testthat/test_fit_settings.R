@@ -6,7 +6,7 @@
 
 settings_data <- function(seed = 31) {
   set.seed(seed)
-  sparsevar::simulate_var(n = 4, p = 1, nobs = 100, sparsity = 0.3)$series
+  sparsevar::simulate_var(n = 4, p = 1, nobs = 100, density = 0.3)$series
 }
 
 settings_of <- function(f) {
@@ -168,7 +168,7 @@ test_that("T3: objects without the fields still print, with no line", {
 # were taken at lambdas_list[1].
 c6_data <- function() {
   set.seed(1)
-  sparsevar::simulate_var(n = 5, p = 1, nobs = 200, sparsity = 0.3)$series
+  sparsevar::simulate_var(n = 5, p = 1, nobs = 200, density = 0.3)$series
 }
 
 test_that("C6: lambdas_list alone takes coefficients at the selected lambda", {

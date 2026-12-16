@@ -6,7 +6,7 @@
 
 irf_data <- function(seed = 41) {
   set.seed(seed)
-  sparsevar::simulate_var(n = 5, p = 1, nobs = 100, sparsity = 0.3)$series
+  sparsevar::simulate_var(n = 5, p = 1, nobs = 100, density = 0.3)$series
 }
 
 # the "hard" cutoff at n = 5 (0.455) is large, so a thresholded draw is easy to

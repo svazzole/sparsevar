@@ -3,7 +3,7 @@ context("Test fit_var produces correct objects")
 set.seed(123)
 
 test_that("fitVAR SCAD via cv produces var object", {
-  sim <- sparsevar::simulate_var(n = 6, p = 1, nobs = 40, sparsity = 0.1)
+  sim <- sparsevar::simulate_var(n = 6, p = 1, nobs = 40, density = 0.1)
   fit <- sparsevar::fit_var(sim$series, p = 1, penalty = "SCAD", nfolds = 2)
 
   expect_s3_class(fit, "var")
@@ -15,7 +15,7 @@ test_that("fitVAR SCAD via cv produces var object", {
 })
 
 test_that("fitVAR MCP via cv produces var object", {
-  sim <- sparsevar::simulate_var(n = 5, p = 1, nobs = 35, sparsity = 0.1)
+  sim <- sparsevar::simulate_var(n = 5, p = 1, nobs = 35, density = 0.1)
   fit <- sparsevar::fit_var(sim$series, p = 1, penalty = "MCP", nfolds = 2)
 
   expect_s3_class(fit, "var")

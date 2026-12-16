@@ -121,7 +121,7 @@ Use `simulate_var`. The parameters for the function are:
   * `n`: the dimension of the process;
   * `nobs`: the number of observations of the process;
   * `rho`: the variance/covariance "intensity";
-  * `sparsity`: the percentage of non zero elements in the matrix of the VAR;
+  * `density`: the proportion of non-zero entries in each VAR matrix (formerly `sparsity`);
   * `method`: `"normal"` or `"bimodal"`.
 
 ## Estimation of Impulse Response function
@@ -165,5 +165,5 @@ plot_irf_grid(irf_2, eb_2, indexes = c(2, 3, 4, 11))
 
 ```{r, eval=FALSE}
 sim <- simulate_var(n = 100, nobs = 250, rho = 0.75,
-                    sparsity = 0.05, method = "normal")
+                    density = 0.05, method = "normal")
 ```

@@ -5,8 +5,9 @@
 \title{VARX simulation}
 \usage{
 simulate_varx(n, k, p, m, nobs, rho,
-                    sparsity_a1, sparsity_a2, sparsity_a3,
-                    mu, method, covariance, ...)
+                    density_a1, density_a2, density_a3,
+                    mu, method, covariance, ...,
+                    sparsity_a1, sparsity_a2, sparsity_a3)
 }
 \arguments{
 \item{n}{dimension of the time series.}
@@ -21,14 +22,17 @@ simulate_varx(n, k, p, m, nobs, rho,
 
 \item{rho}{base value for the covariance matrix.}
 
-\item{sparsity_a1}{density (in percentage) of the number of nonzero elements
-of the A1 block.}
+\item{density_a1}{the proportion of non-zero entries in the endogenous
+block A1 (\code{n x n}).}
 
-\item{sparsity_a2}{density (in percentage) of the number of nonzero elements
-of the A2 block.}
+\item{density_a2}{the proportion of non-zero entries in the exogenous
+block A2, drawn as a \code{max(n, k)} square matrix and cut to
+\code{n x k}.}
 
-\item{sparsity_a3}{density (in percentage) of the number of nonzero elements
-of the A3 block.}
+\item{density_a3}{the proportion of non-zero entries in the inputs' own
+dynamics A3 (\code{k x k}).
+Each must be in \code{(0, 1]}; a density too small for its block gives one
+non-zero entry.}
 
 \item{mu}{a vector containing the mean of the simulated process.}
 
@@ -44,6 +48,10 @@ simply \code{"diagonal"}.}
 \code{sd_mat}: the sd of the entries of the matrices (default 1);
 \code{SNR}: a signal-to-noise ratio, which rescales the error covariance;
 Any other name is an error.}
+
+\item{sparsity_a1, sparsity_a2, sparsity_a3}{deprecated aliases of
+\code{density_a1}, \code{density_a2} and \code{density_a3}, which is what
+they always meant. Each warns once per session.}
 }
 \value{
 A a list of NxN matrices ordered by lag

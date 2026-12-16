@@ -46,6 +46,14 @@
 
 ## Deprecated
 
+- The argument `sparsity` of `simulate_var()` and `create_sparse_matrix()` is
+  renamed `density`, and `simulate_varx()`'s `sparsity_a1`, `sparsity_a2` and
+  `sparsity_a3` are renamed `density_a1`, `density_a2` and `density_a3`. They
+  have always set the proportion of *non-zero* entries, so `sparsity = 0.8`
+  meant a dense matrix. The old names still work, with identical results,
+  and warn once per session; giving both an old and a new name is an error.
+  Positional calls are unaffected.
+
 - Fourteen exports that are not part of the package's interface are
   deprecated and will become internal in 1.2.0. Calling one from outside the
   package now warns; the package's own calls do not.
@@ -219,10 +227,12 @@
   and `simulate_varx()` with its defaults hung at `k = 1`. The generator
   returned the all-zero matrix, and the stationarity loop, which redraws until
   the spectral radius is non-zero, could never succeed. This was present in
-  1.0.0. These calls now stop immediately with an error naming the argument
-  and the smallest value that works (`1 / n^2`). `create_sparse_matrix()`
-  applies the same check, so it now errors where it used to return an
-  all-zero matrix, and it rejects a `sparsity` outside `[0, 1]`.
+  1.0.0. A density too small for its matrix now gives one non-zero entry, so
+  these calls simulate, and every input that worked before draws exactly the
+  same matrices and series. A density of 0 is an error, and so is one
+  outside `[0, 1]`. `create_sparse_matrix()` no longer returns an all-zero
+  matrix. `simulate_var(n = 1)` also returns its series as a one-column
+  matrix rather than a vector.
 
 # sparsevar 1.0.0
 

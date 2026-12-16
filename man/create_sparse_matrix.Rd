@@ -6,19 +6,20 @@
 \usage{
 create_sparse_matrix(
   n,
-  sparsity,
+  density,
   method = "normal",
   stationary = FALSE,
   p = 1,
-  ...
+  ...,
+  sparsity
 )
 }
 \arguments{
 \item{n}{the dimension of the square matrix}
 
-\item{sparsity}{the density of non zero elements: the matrix has
-\code{floor(sparsity * n^2)} of them. It must be at least \code{1 / n^2},
-so that the matrix has at least one non-zero entry.}
+\item{density}{the proportion of non-zero entries, in \code{(0, 1]}: the
+matrix has \code{max(1, floor(density * n^2))} of them, so a density too
+small for an \code{n x n} matrix still gives one non-zero entry.}
 
 \item{method}{the method used to generate the entries of the matrix.
 Possible values are \code{"normal"} (default) or \code{"bimodal"}.}
@@ -31,17 +32,20 @@ default = 1)}
 
 \item{...}{other options for the matrix (you can specify the mean
 \code{mu_mat} and the standard deviation \code{sd_mat}).}
+
+\item{sparsity}{deprecated alias of \code{density}, which is what it always
+meant. Warns once per session.}
 }
 \value{
 An nxn sparse matrix.
 }
 \description{
-Creates a sparse square matrix with a given sparsity and
-distribution.
+Creates a sparse square matrix with a given density of
+non-zero entries and a given distribution for them.
 }
 \examples{
 M <- create_sparse_matrix(
-  n = 30, sparsity = 0.05, method = "normal",
+  n = 30, density = 0.05, method = "normal",
   stationary = TRUE
 )
 }

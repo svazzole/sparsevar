@@ -4,8 +4,9 @@
 #' time series.
 #'
 #' @usage simulate_varx(n, k, p, m, nobs, rho,
-#'                     sparsity_a1, sparsity_a2, sparsity_a3,
-#'                     mu, method, covariance, ...)
+#'                     density_a1, density_a2, density_a3,
+#'                     mu, method, covariance, ...,
+#'                     sparsity_a1, sparsity_a2, sparsity_a3)
 #'
 #' @param n dimension of the time series.
 #' @param k number of exogenous series.
@@ -13,12 +14,15 @@
 #' @param m number of lags of the exogenous series.
 #' @param nobs number of observations to be generated.
 #' @param rho base value for the covariance matrix.
-#' @param sparsity_a1 density (in percentage) of the number of nonzero elements
-#' of the A1 block.
-#' @param sparsity_a2 density (in percentage) of the number of nonzero elements
-#' of the A2 block.
-#' @param sparsity_a3 density (in percentage) of the number of nonzero elements
-#' of the A3 block.
+#' @param density_a1 the proportion of non-zero entries in the endogenous
+#' block A1 (\code{n x n}).
+#' @param density_a2 the proportion of non-zero entries in the exogenous
+#' block A2, drawn as a \code{max(n, k)} square matrix and cut to
+#' \code{n x k}.
+#' @param density_a3 the proportion of non-zero entries in the inputs' own
+#' dynamics A3 (\code{k x k}).
+#' Each must be in \code{(0, 1]}; a density too small for its block gives one
+#' non-zero entry.
 #' @param mu a vector containing the mean of the simulated process.
 #' @param method which method to use to generate the VAR matrix. Possible values
 #' are \code{"normal"} or \code{"bimodal"}.
@@ -30,6 +34,9 @@
 #' \code{sd_mat}: the sd of the entries of the matrices (default 1);
 #' \code{SNR}: a signal-to-noise ratio, which rescales the error covariance;
 #' Any other name is an error.
+#' @param sparsity_a1,sparsity_a2,sparsity_a3 deprecated aliases of
+#' \code{density_a1}, \code{density_a2} and \code{density_a3}, which is what
+#' they always meant. Each warns once per session.
 #'
 #' @return A a list of NxN matrices ordered by lag
 #' @return data a list with two elements: \code{series} the multivariate time
@@ -38,19 +45,31 @@
 #'
 #' @export
 simulate_varx <- function(n = 40, k = 10, p = 1, m = 1, nobs = 250, rho = 0.5,
-                          sparsity_a1 = 0.05, sparsity_a2 = 0.5,
-                          sparsity_a3 = 0.5, mu = 0, method = "normal",
-                          covariance = "Toeplitz", ...) {
+                          density_a1 = 0.05, density_a2 = 0.5,
+                          density_a3 = 0.5, mu = 0, method = "normal",
+                          covariance = "Toeplitz", ...,
+                          sparsity_a1, sparsity_a2, sparsity_a3) {
+  if (!missing(sparsity_a1)) {
+    density_a1 <- renamed_density(sparsity_a1, !missing(density_a1),
+                                  "density_a1", "sparsity_a1")
+  }
+  if (!missing(sparsity_a2)) {
+    density_a2 <- renamed_density(sparsity_a2, !missing(density_a2),
+                                  "density_a2", "sparsity_a2")
+  }
+  if (!missing(sparsity_a3)) {
+    density_a3 <- renamed_density(sparsity_a3, !missing(density_a3),
+                                  "density_a3", "sparsity_a3")
+  }
   opt <- list(...)
   validate_options(opt, c("SNR", "mu_mat", "sd_mat"),
                    names(formals(simulate_varx)))
   snr <- opt$SNR
 
-  # Checked up front so the error names the block's own argument; an empty
-  # A1 or A3 block would otherwise loop forever in the stationarity redraw.
-  check_nonempty_density(sparsity_a1, n, "sparsity_a1")
-  check_nonempty_density(sparsity_a2, max(k, n), "sparsity_a2")
-  check_nonempty_density(sparsity_a3, k, "sparsity_a3")
+  # Checked up front so an error names the block's own argument
+  density_count(density_a1, n, "density_a1")
+  density_count(density_a2, max(k, n), "density_a2")
+  density_count(density_a3, k, "density_a3")
 
   # Create a var object to save the matrices (the output)
   out <- list()
@@ -75,15 +94,15 @@ simulate_varx <- function(n = 40, k = 10, p = 1, m = 1, nobs = 250, rho = 0.5,
     # Randomly select an order for C matrices in 1:pX
     s <- sample(1:p_x, 1)
 
-    # Create random C matrices with a given sparsity
+    # Create random C matrices with a given density
     for (i in 1:s) {
-      out$A3[[i]] <- create_sparse_matrix(sparsity = sparsity_a3, n = k,
+      out$A3[[i]] <- create_sparse_matrix(density = density_a3, n = k,
                                           method = method, stationary = TRUE,
                                           p = 1,
                                           mu_mat = opt$mu_mat, sd_mat = opt$sd_mat)
       l <- max(Mod(eigen(out$A3[[i]])$values))
       while ((l > 1) || (l == 0)) {
-        out$A3[[i]] <- create_sparse_matrix(sparsity = sparsity_a3, n = k,
+        out$A3[[i]] <- create_sparse_matrix(density = density_a3, n = k,
                                             method = method, stationary = TRUE,
                                             p = 1,
                                             mu_mat = opt$mu_mat, sd_mat = opt$sd_mat)
@@ -96,15 +115,15 @@ simulate_varx <- function(n = 40, k = 10, p = 1, m = 1, nobs = 250, rho = 0.5,
       }
     }
 
-    # Create random A matrices with a given sparsity
+    # Create random A matrices with a given density
     for (i in 1:p) {
-      out$A1[[i]] <- create_sparse_matrix(sparsity = sparsity_a1, n = n,
+      out$A1[[i]] <- create_sparse_matrix(density = density_a1, n = n,
                                           method = method, stationary = TRUE,
                                           p = p,
                                           mu_mat = opt$mu_mat, sd_mat = opt$sd_mat)
       l <- max(Mod(eigen(out$A1[[i]])$values))
       while ((l > 1) || (l == 0)) {
-        out$A1[[i]] <- create_sparse_matrix(sparsity = sparsity_a1, n = n,
+        out$A1[[i]] <- create_sparse_matrix(density = density_a1, n = n,
                                             method = method, stationary = TRUE,
                                             p = p,
                                             mu_mat = opt$mu_mat, sd_mat = opt$sd_mat)
@@ -120,7 +139,7 @@ simulate_varx <- function(n = 40, k = 10, p = 1, m = 1, nobs = 250, rho = 0.5,
     # Create random B matrices
     for (i in 1:m) {
       r <- max(k, n)
-      tmp <- create_sparse_matrix(sparsity = sparsity_a2, n = r,
+      tmp <- create_sparse_matrix(density = density_a2, n = r,
                                   method = method, stationary = TRUE,
                                   p = p,
                                   mu_mat = opt$mu_mat, sd_mat = opt$sd_mat)

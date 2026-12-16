@@ -111,13 +111,21 @@ plot_irf <- function(irf, eb, i, j, type = "irf", bands = "quantiles") {
 #'
 #' @param irf the irf object computed using impulseResponse
 #' @param eb the error bands estimated using errorBands
-#' @param indexes a vector containing the indices that you want to plot
+#' @param indexes the series to plot: the grid shows, for every pair, the
+#' response of one to a shock in the other
 #' @param type plot the irf (\code{type = "irf"} by default) or the
 #' orthogonal irf (\code{type = "oirf"})
 #' @param bands which type of bands to plot ("quantiles" (default) or  "sd")
 #' @return An \code{image} plot relative to the impulse response function.
 #' @usage plot_irf_grid(irf, eb, indexes, type, bands)
 #'
+#' @examples
+#' set.seed(1)
+#' sim <- simulate_var(n = 3, p = 1, nobs = 150, density = 0.4)
+#' fit <- fit_var(sim$series, p = 1)
+#' irf <- impulse_response(fit, len = 10)
+#' eb <- error_bands_irf(fit, irf, m = 30, verbose = FALSE)
+#' plot_irf_grid(irf, eb, indexes = c(1, 3))  # 2 x 2 grid of responses
 #' @export
 plot_irf_grid <- function(irf, eb, indexes, type = "irf", bands = "quantiles") {
   n <- length(indexes)
@@ -126,7 +134,7 @@ plot_irf_grid <- function(irf, eb, indexes, type = "irf", bands = "quantiles") {
 
   pl <- list()
 
-  for (i in 1:nrgrid) {
+  for (i in seq_len(nrgrid)) {
     pl[[i]] <- plot_irf(irf, eb, g[i, 1], g[i, 2], type = type, bands = bands)
   }
 

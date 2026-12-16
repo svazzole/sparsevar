@@ -25,3 +25,10 @@ Decompose the error-correction matrix \code{Pi} of a fitted
 VECM as \code{alpha \%*\% t(beta)} with a given cointegration rank. Below
 full rank this is an approximation of \code{Pi}, not an exact factorisation.
 }
+\examples{
+set.seed(1)
+sim <- simulate_var(n = 4, p = 1, nobs = 200, density = 0.3)
+levels <- apply(sim$series, 2, cumsum) + 50
+vecm <- fit_vecm(levels, p = 1)
+decompose_pi(vecm, rk = 1)
+}

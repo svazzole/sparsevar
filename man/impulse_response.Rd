@@ -18,3 +18,10 @@ impulse_response(v, len = 20)
 A function to estimate the Impulse Response Function of a
 given VAR.
 }
+\examples{
+set.seed(1)
+sim <- simulate_var(n = 4, p = 1, nobs = 150, density = 0.3)
+fit <- fit_var(sim$series, p = 1)
+irf <- impulse_response(fit, len = 10)
+dim(irf$irf)  # response, shock, horizon
+}

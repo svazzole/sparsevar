@@ -11,7 +11,8 @@ plot_irf_grid(irf, eb, indexes, type, bands)
 
 \item{eb}{the error bands estimated using errorBands}
 
-\item{indexes}{a vector containing the indices that you want to plot}
+\item{indexes}{the series to plot: the grid shows, for every pair, the
+response of one to a shock in the other}
 
 \item{type}{plot the irf (\code{type = "irf"} by default) or the
 orthogonal irf (\code{type = "oirf"})}
@@ -23,4 +24,12 @@ An \code{image} plot relative to the impulse response function.
 }
 \description{
 Plot a IRF grid object
+}
+\examples{
+set.seed(1)
+sim <- simulate_var(n = 3, p = 1, nobs = 150, density = 0.4)
+fit <- fit_var(sim$series, p = 1)
+irf <- impulse_response(fit, len = 10)
+eb <- error_bands_irf(fit, irf, m = 30, verbose = FALSE)
+plot_irf_grid(irf, eb, indexes = c(1, 3))  # 2 x 2 grid of responses
 }

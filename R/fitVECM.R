@@ -24,6 +24,12 @@
 #' @return mse_sd its standard deviation (named \code{mseSD} before 1.1.0)
 #' @return time elapsed time for the estimation
 #'
+#' @examples
+#' set.seed(1)
+#' sim <- simulate_var(n = 4, p = 1, nobs = 200, density = 0.3)
+#' levels <- apply(sim$series, 2, cumsum) + 50  # integrated, positive series
+#' vecm <- fit_vecm(levels, p = 1)
+#' vecm
 #' @export
 fit_vecm <- function(
   data,
@@ -46,7 +52,7 @@ fit_vecm <- function(
   # the dead override is removed rather than wired up.
 
   # by default log-scale the data
-  if (log_scale == TRUE) {
+  if (isTRUE(log_scale)) {
     data <- log(data)
     data[is.na(data)] <- 0
   }
@@ -62,7 +68,7 @@ fit_vecm <- function(
   g <- list()
 
   if (p > 1) {
-    for (k in 1:(p - 1)) {
+    for (k in seq_len(p - 1)) {
       g[[k]] <- -matrix_sum(m, ix = k + 1)
     }
   }
@@ -127,6 +133,12 @@ matrix_sum <- function(m, ix = 1) {
 #' @return \code{beta} the cointegrating vectors, normalised so that their
 #' first \code{rk} rows are the identity
 #'
+#' @examples
+#' set.seed(1)
+#' sim <- simulate_var(n = 4, p = 1, nobs = 200, density = 0.3)
+#' levels <- apply(sim$series, 2, cumsum) + 50
+#' vecm <- fit_vecm(levels, p = 1)
+#' decompose_pi(vecm, rk = 1)
 #' @export
 decompose_pi <- function(vecm, rk, ...) {
   # `...` is kept so existing calls still parse, but nothing reads it: any

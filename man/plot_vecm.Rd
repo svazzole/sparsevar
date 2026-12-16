@@ -17,3 +17,9 @@ the positive)
 \description{
 Plot all the matrices of a VECM model
 }
+\examples{
+set.seed(1)
+sim <- simulate_var(n = 4, p = 1, nobs = 200, density = 0.3)
+vecm <- fit_vecm(apply(sim$series, 2, cumsum) + 50, p = 1)
+plot_vecm(vecm)
+}

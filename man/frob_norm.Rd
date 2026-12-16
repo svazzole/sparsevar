@@ -15,3 +15,9 @@ A numeric value representing the Frobenius norm of the matrix.
 \description{
 Compute the Frobenius norm of m
 }
+\examples{
+set.seed(1)
+sim <- simulate_var(n = 5, p = 1, nobs = 150, density = 0.2)
+fit <- fit_var(sim$series, p = 1)
+frob_norm(sim$A[[1]] - fit$A[[1]])  # estimation error
+}

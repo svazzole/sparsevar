@@ -41,8 +41,10 @@
 #' \code{lambdas_list}: with \code{method = "cv"}, a grid of lambdas for
 #' cross validation to search instead of the default path; ignored, with a
 #' warning, where \code{lambda} is;
-#' \code{leaveOut}: in the time slice validation leave out the
-#' last \code{leaveOutLast} observations (default = 15);
+#' \code{leaveOut}: the number of final observations the time-slice
+#' validation holds out, one at a time, to choose lambda (default = 10);
+#' \code{return_fit}: if \code{TRUE}, also return the underlying fit
+#' (\code{returnFit} is accepted too);
 #' \code{horizon}: the forecast horizon used to score the time-slice
 #' validation. Fixed at 1 in this version; other values are not yet
 #' implemented and are rejected.
@@ -111,24 +113,49 @@
 #' references, specialised to the VAR parameter count and with a constant
 #' calibrated by simulation; it is not stated verbatim in any of them.
 #'
-#' @return \code{A} the list (of length \code{p}) of the estimated matrices
-#' of the process
-#' @return \code{fit} the results of the penalized LS estimation
-#' @return \code{lambda} the lambda the coefficients were taken at
-#' @return \code{mse}, \code{mse_sd} the cross-validation error at that
-#' lambda and its standard error; \code{NA} if \code{lambda} was given as a
-#' number that is not on the cross-validation grid
-#' @return \code{time} elapsed time for the estimation
-#' @return \code{residuals} the time series of the residuals
-#' @return \code{threshold}, \code{threshold_type}, \code{threshold_const}
-#' the thresholding actually applied: \code{threshold} is \code{FALSE},
-#' \code{TRUE} or the numeric cutoff given. \code{threshold_type} and
-#' \code{threshold_const} are \code{NA} where they did not apply: with no
-#' threshold, with a numeric cutoff, and, for the constant, with any cutoff
-#' other than \code{"theory"}.
-#' @return \code{alpha} the elastic-net mixing parameter used; \code{NA} for
-#' \code{"SCAD"} and \code{"MCP"}, which do not use it.
+#' @return An object of class \code{"var"} (with attribute \code{type =
+#' "fit"}), a list with elements:
+#' \describe{
+#'   \item{\code{A}}{the list of the \code{p} estimated \code{n x n}
+#'     coefficient matrices, on the scale of \code{series}.}
+#'   \item{\code{mu}, \code{sd}}{the column means and standard deviations the
+#'     data were standardized with; \code{sd} is all ones unless
+#'     \code{scale = TRUE}.}
+#'   \item{\code{series}}{the standardized data the model was fitted on, all
+#'     \code{T} rows, for either \code{method}.}
+#'   \item{\code{residuals}}{the \code{T x n} residuals. The first \code{p}
+#'     rows are not residuals, as there are no lags for them.}
+#'   \item{\code{sigma}}{the shrinkage estimate of the residual covariance.}
+#'   \item{\code{lambda}}{the penalty the coefficients were taken at.}
+#'   \item{\code{mse}, \code{mse_sd}}{the validation error at that lambda and
+#'     its standard deviation; \code{NA} if \code{lambda} was given as a number
+#'     that is not on the cross-validation grid.}
+#'   \item{\code{penalty}, \code{method}}{as given.}
+#'   \item{\code{threshold}, \code{threshold_type}, \code{threshold_const}}{the
+#'     thresholding actually applied: \code{threshold} is \code{FALSE},
+#'     \code{TRUE} or the numeric cutoff given. \code{threshold_type} and
+#'     \code{threshold_const} are \code{NA} where they did not apply: with no
+#'     threshold, with a numeric cutoff, and, for the constant, with any
+#'     cutoff other than \code{"theory"}.}
+#'   \item{\code{alpha}}{the elastic-net mixing parameter used; \code{NA} for
+#'     \code{"SCAD"} and \code{"MCP"}, which do not use it.}
+#'   \item{\code{time}}{the elapsed time of the estimation.}
+#'   \item{\code{fit}}{the underlying \pkg{glmnet} or \pkg{ncvreg} fit, only
+#'     with \code{return_fit = TRUE}.}
+#' }
 #'
+#' @examples
+#' set.seed(1)
+#' sim <- simulate_var(n = 5, p = 1, nobs = 150, density = 0.2)
+#' fit <- fit_var(sim$series, p = 1, penalty = "ENET", method = "cv")
+#' fit
+#'
+#' # post-hoc thresholding, with the per-coefficient "theory" cutoff
+#' fit_thr <- fit_var(sim$series, p = 1, threshold = TRUE,
+#'                    threshold_type = "theory")
+#' # how much of the true structure was recovered
+#' true_positive_rate(sim$A[[1]], fit_thr$A[[1]])
+#' true_negative_rate(sim$A[[1]], fit_thr$A[[1]])
 #' @export
 fit_var <- function(data, p = 1, penalty = "ENET", method = "cv", ...) {
 
@@ -171,7 +198,7 @@ cv_var <- function(data, p, penalty = "ENET", opt = NULL) {
 
   thr <- resolve_threshold(opt)
 
-  return_fit <- ifelse(!is.null(opt$return_fit), opt$return_fit, FALSE)
+  return_fit <- want_fit_object(opt)
 
   # transform the dataset
   tr_dt <- transform_data(data, p, opt)
@@ -288,12 +315,12 @@ cv_var <- function(data, p, penalty = "ENET", opt = NULL) {
 }
 
 cv_var_enet <- function(x, y, nvar, opt) {
-  a <- ifelse(is.null(opt$alpha), 1, opt$alpha)
-  nl <- ifelse(is.null(opt$nlambda), 100, opt$nlambda)
-  tm <- ifelse(is.null(opt$type.measure), "mse", opt$type.measure)
-  nf <- ifelse(is.null(opt$nfolds), 10, opt$nfolds)
-  parall <- ifelse(is.null(opt$parallel), FALSE, opt$parallel)
-  ncores <- ifelse(is.null(opt$ncores), 1, opt$ncores)
+  a <- opt_value(opt, "alpha", 1)
+  nl <- opt_value(opt, "nlambda", 100)
+  tm <- opt_value(opt, "type.measure", "mse")
+  nf <- opt_value(opt, "nfolds", 10)
+  parall <- opt_value(opt, "parallel", FALSE)
+  ncores <- opt_value(opt, "ncores", 1)
 
   # Vector of lambdas to work on
   lambdas_list <- c(0)
@@ -372,10 +399,10 @@ cv_var_enet <- function(x, y, nvar, opt) {
 }
 
 cv_var_scad <- function(x, y, opt) {
-  e <- ifelse(is.null(opt$eps), 0.01, opt$eps)
-  nf <- ifelse(is.null(opt$nfolds), 10, opt$nfolds)
-  parall <- ifelse(is.null(opt$parallel), FALSE, opt$parallel)
-  ncores <- ifelse(is.null(opt$ncores), 1, opt$ncores)
+  e <- opt_value(opt, "eps", 0.01)
+  nf <- opt_value(opt, "nfolds", 10)
+  parall <- opt_value(opt, "parallel", FALSE)
+  ncores <- opt_value(opt, "ncores", 1)
 
   if (parall) {
     if (ncores < 1) {
@@ -399,10 +426,10 @@ cv_var_scad <- function(x, y, opt) {
 }
 
 cv_var_mcp <- function(x, y, opt) {
-  e <- ifelse(is.null(opt$eps), 0.01, opt$eps)
-  nf <- ifelse(is.null(opt$nfolds), 10, opt$nfolds)
-  parall <- ifelse(is.null(opt$parallel), FALSE, opt$parallel)
-  ncores <- ifelse(is.null(opt$ncores), 1, opt$ncores)
+  e <- opt_value(opt, "eps", 0.01)
+  nf <- opt_value(opt, "nfolds", 10)
+  parall <- opt_value(opt, "parallel", FALSE)
+  ncores <- opt_value(opt, "ncores", 1)
 
   if (parall) {
     if (ncores < 1) {

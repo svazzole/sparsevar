@@ -16,3 +16,10 @@ A sparse matrix (of class \code{dgCMatrix}) representing the
 \description{
 Build the VAR(1) representation of a VAR(p) process
 }
+\examples{
+set.seed(1)
+sim <- simulate_var(n = 4, p = 2, nobs = 150, density = 0.3)
+fit <- fit_var(sim$series, p = 2)
+big_a <- companion_var(fit)
+max(Mod(eigen(as.matrix(big_a))$values))  # below 1: the fit is stable
+}

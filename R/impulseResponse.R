@@ -10,6 +10,12 @@
 #'
 #' @return \code{irf} a 3d array containing the impulse response function.
 #'
+#' @examples
+#' set.seed(1)
+#' sim <- simulate_var(n = 4, p = 1, nobs = 150, density = 0.3)
+#' fit <- fit_var(sim$series, p = 1)
+#' irf <- impulse_response(fit, len = 10)
+#' dim(irf$irf)  # response, shock, horizon
 #' @export
 impulse_response <- function(v, len = 20) {
 
@@ -58,11 +64,11 @@ check_impulse_zero <- function(irf) {
   ny <- dim(irf)[2]
   nz <- dim(irf)[3]
   logical_irf <- matrix(0, nx, ny)
-  for (z in 1:nz) {
+  for (z in seq_len(nz)) {
     logical_irf <- logical_irf + abs(irf[, , z])
   }
   logical_irf <- logical_irf == 0
-  which(logical_irf == TRUE, arr.ind = TRUE)
+  which(logical_irf, arr.ind = TRUE)
 }
 
 #' @title Error bands for IRF
@@ -97,6 +103,13 @@ check_impulse_zero <- function(irf) {
 #' @return a matrix containing the indices of the impulse response function that
 #' are 0.
 #'
+#' @examples
+#' set.seed(1)
+#' sim <- simulate_var(n = 4, p = 1, nobs = 150, density = 0.3)
+#' fit <- fit_var(sim$series, p = 1)
+#' irf <- impulse_response(fit, len = 10)
+#' eb <- error_bands_irf(fit, irf, m = 30, verbose = FALSE)
+#' plot_irf(irf, eb, i = 1, j = 2)
 #' @export
 error_bands_irf <- function(v, irf, alpha = 0.01, m = 100,
                             resampling = "bootstrap", ...) {
@@ -109,8 +122,8 @@ error_bands_irf <- function(v, irf, alpha = 0.01, m = 100,
   }
   checkmate::assert_choice(resampling, c("bootstrap", "jackknife"))
   opt <- list(...)
-  verbose <- ifelse(!is.null(opt$verbose), opt$verbose, TRUE)
-  mode <- ifelse(!is.null(opt$mode), opt$mode, "fast")
+  verbose <- opt_value(opt, "verbose", TRUE)
+  mode <- opt_value(opt, "mode", "fast")
   # The legacy `thresholdType` spelling is no longer accepted: it has been dead
   # in the fit path since v1.0.0 and was never documented, so honouring it here
   # only taught a spelling that silently does nothing everywhere else.
@@ -131,12 +144,12 @@ error_bands_irf <- function(v, irf, alpha = 0.01, m = 100,
     # retained so that test_granger() can test the coefficients themselves
     a_boot <- array(0, dim = c(nc, nc * p, m))
 
-    if (verbose == TRUE) {
+    if (isTRUE(verbose)) {
       cat("Step 1 of 2: bootstrapping series and re-estimating VAR...\n")
       pb <- utils::txtProgressBar(min = 0, max = m, style = 3)
     }
 
-    for (k in 1:m) {
+    for (k in seq_len(m)) {
       # create Xs and Ys (temp variables)
       o <- bootstrapped_var(v)
 
@@ -185,12 +198,12 @@ error_bands_irf <- function(v, irf, alpha = 0.01, m = 100,
       irfs[, , , k] <- tmp_res$irf
       oirfs[, , , k] <- tmp_res$oirf
 
-      if (verbose == TRUE) {
+      if (isTRUE(verbose)) {
         utils::setTxtProgressBar(pb, k)
       }
     }
 
-    if (verbose == TRUE) {
+    if (isTRUE(verbose)) {
       close(pb)
       cat("Step 2 of 2: computing quantiles...\n")
       pb <- utils::txtProgressBar(min = 0, max = (nc * nc), style = 3)
@@ -209,9 +222,9 @@ error_bands_irf <- function(v, irf, alpha = 0.01, m = 100,
     q_lb <- stats::qnorm(a)
     q_ub <- stats::qnorm((1 - a))
 
-    for (i in 1:nc) {
-      for (j in 1:nc) {
-        for (k in 1:len) {
+    for (i in seq_len(nc)) {
+      for (j in seq_len(nc)) {
+        for (k in seq_len(len)) {
           irf_qub[i, j, k] <- stats::quantile(irfs[i, j, k, ], probs = (1 - a),
                                               na.rm = TRUE)
           oirf_qub[i, j, k] <- stats::quantile(oirfs[i, j, k, ],
@@ -226,13 +239,13 @@ error_bands_irf <- function(v, irf, alpha = 0.01, m = 100,
           irf_lb[i, j, k] <- q_lb * stats::sd(irfs[i, j, k, ])
           oirf_lb[i, j, k] <- q_lb * stats::sd(oirfs[i, j, k, ])
         }
-        if (verbose == TRUE) {
+        if (isTRUE(verbose)) {
           utils::setTxtProgressBar(pb, (i - 1) * nc + j)
         }
       }
     }
 
-    if (verbose == TRUE) {
+    if (isTRUE(verbose)) {
       close(pb)
     }
 
@@ -266,7 +279,7 @@ jackknife <- function(v, irf, mode = "fast", alpha, ...) {
   nr <- nrow(v$series)
 
   opt <- list(...)
-  verbose <- ifelse(!is.null(opt$verbose), opt$verbose, TRUE)
+  verbose <- opt_value(opt, "verbose", TRUE)
   # `mode` is a formal here, so a caller's mode = "slow" binds to it and never
   # reaches `...`. This function used to re-read it from `...` anyway, find
   # NULL, and reset it to "fast": the slow jackknife was unreachable (C2e).
@@ -280,24 +293,14 @@ jackknife <- function(v, irf, mode = "fast", alpha, ...) {
   # jackknife draws of the stacked coefficient matrices [A_1 | ... | A_p]
   a_boot <- array(0, dim = c(nc, nc * p, nr))
 
-  if (verbose == TRUE) {
+  if (isTRUE(verbose)) {
     cat("Step 1 of 2: jack knifing series and re-estimating VAR...\n")
     pb <- utils::txtProgressBar(min = 0, max = nr, style = 3)
   }
 
-  for (k in 1:nr) {
+  for (k in seq_len(nr)) {
     # create Xs and Ys (temp variables)
     data <- v$series[-k, ]
-    tr_dt <- transform_data(data, p,
-                            opt = refit_opt(v))
-    tr_dt$X <- tr_dt$X
-    tr_dt$y <- tr_dt$y
-
-    # Things TODO: data <- v$series
-    # Things TODO: AtrDt <- transformData(data, p,
-    # Things TODO: opt = list(method = v$method, penalty = v$penalty))
-    # Things TODO: trDt$X <- trDt$X[-k, ]
-    # Things TODO: trDt$y <- trDt$y[-k]
 
     if (mode == "fast") {
       if (v$penalty == "ENET") {
@@ -340,12 +343,12 @@ jackknife <- function(v, irf, mode = "fast", alpha, ...) {
     irfs[, , , k] <- tmp_res$irf
     oirfs[, , , k] <- tmp_res$oirf
 
-    if (verbose == TRUE) {
+    if (isTRUE(verbose)) {
       utils::setTxtProgressBar(pb, k)
     }
   }
 
-  if (verbose == TRUE) {
+  if (isTRUE(verbose)) {
     close(pb)
     cat("Step 2 of 2: computing quantiles...\n")
     pb <- utils::txtProgressBar(min = 0, max = (nc * nc), style = 3)
@@ -360,9 +363,9 @@ jackknife <- function(v, irf, mode = "fast", alpha, ...) {
   q_lb <- stats::qnorm(a)
   q_ub <- stats::qnorm((1 - a))
 
-  for (i in 1:nc) {
-    for (j in 1:nc) {
-      for (k in 1:len) {
+  for (i in seq_len(nc)) {
+    for (j in seq_len(nc)) {
+      for (k in seq_len(len)) {
         irf_ub[i, j, k] <- base::mean(irfs[i, j, k, ]) +
           q_ub * stats::sd(irfs[i, j, k, ])
         oirf_ub[i, j, k] <- base::mean(oirfs[i, j, k, ]) +
@@ -372,13 +375,13 @@ jackknife <- function(v, irf, mode = "fast", alpha, ...) {
         oirf_lb[i, j, k] <- base::mean(oirfs[i, j, k, ]) +
           q_lb * stats::sd(oirfs[i, j, k, ])
       }
-      if (verbose == TRUE) {
+      if (isTRUE(verbose)) {
         utils::setTxtProgressBar(pb, (i - 1) * nc + j)
       }
     }
   }
 
-  if (verbose == TRUE) {
+  if (isTRUE(verbose)) {
     close(pb)
   }
 
@@ -408,7 +411,7 @@ get_irf <- function(v, big_a, len = 20, p) {
   irf[, , 1] <- a_tmp[1:nr, 1:nr]
   oirf[, , 1] <- a_tmp[1:nr, 1:nr] %*% p
 
-  for (k in 1:len) {
+  for (k in seq_len(len)) {
     a_tmp <- a_tmp %*% big_a
     irf[, , (k + 1)] <- as.matrix(a_tmp[1:nr, 1:nr])
     oirf[, , (k + 1)] <- as.matrix(a_tmp[1:nr, 1:nr] %*% p)

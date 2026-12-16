@@ -42,3 +42,11 @@ are 0.
 A function to estimate the confidence intervals for
 irf and oirf.
 }
+\examples{
+set.seed(1)
+sim <- simulate_var(n = 4, p = 1, nobs = 150, density = 0.3)
+fit <- fit_var(sim$series, p = 1)
+irf <- impulse_response(fit, len = 10)
+eb <- error_bands_irf(fit, irf, m = 30, verbose = FALSE)
+plot_irf(irf, eb, i = 1, j = 2)
+}

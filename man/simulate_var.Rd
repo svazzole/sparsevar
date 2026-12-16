@@ -56,3 +56,9 @@ S the variance/covariance matrix of the process
 This function generates a simulated multivariate VAR time
 series.
 }
+\examples{
+set.seed(1)
+sim <- simulate_var(n = 10, p = 2, nobs = 200, density = 0.05)
+dim(sim$series)
+sum(sim$A[[1]] != 0)  # non-zero entries in the first lag matrix
+}

@@ -7,14 +7,14 @@
 \method{print}{summary.var}(x, digits = 4, ...)
 }
 \arguments{
-\item{x}{an object of class `summary.var`, as returned by [summary.var()].}
+\item{x}{an object of class \code{summary.var}, as returned by \code{\link[=summary.var]{summary.var()}}.}
 
 \item{digits}{number of significant digits used for numeric fields.}
 
 \item{...}{ignored, present for compatibility with the generic.}
 }
 \value{
-`x`, invisibly.
+\code{x}, invisibly.
 }
 \description{
 Print a sparse VAR summary

@@ -1,3 +1,19 @@
+# An option from `...` with its default. [[ ]] rather than $, because $
+# partially matches: opt$lambda used to return lambdas_list (C6). Replaces
+# ifelse(is.null(opt$x), default, opt$x), which also silently kept only the
+# first element of a vector-valued option.
+opt_value <- function(opt, name, default) {
+  value <- opt[[name]]
+  if (is.null(value)) default else value
+}
+
+# The fit object is returned with return_fit = TRUE. The cv path read only
+# return_fit and the time-slice paths only returnFit, so each spelling was
+# silently ignored on the other path. Both are accepted on both now.
+want_fit_object <- function(opt) {
+  isTRUE(opt_value(opt, "return_fit", opt_value(opt, "returnFit", FALSE)))
+}
+
 # A1: these were exported in 1.0.x but are not part of the package's
 # interface: unused norm helpers, the low-level fitters fit_var() wraps, and
 # internal plumbing. They become internal in 1.2.0. Until then they warn, but
@@ -86,6 +102,11 @@ max_norm <- function(m) {
 #' @param m the matrix (real or complex valued)
 #'
 #' @return A numeric value representing the Frobenius norm of the matrix.
+#' @examples
+#' set.seed(1)
+#' sim <- simulate_var(n = 5, p = 1, nobs = 150, density = 0.2)
+#' fit <- fit_var(sim$series, p = 1)
+#' frob_norm(sim$A[[1]] - fit$A[[1]])  # estimation error
 #' @export
 frob_norm <- function(m) {
   a <- (t(m) %*% m)
@@ -137,6 +158,11 @@ spectral_norm <- function(m) {
 #'
 #' @return A numeric value between 0 and 1 representing the accuracy of the fit,
 #'   computed as the proportion of correctly identified zero/non-zero entries.
+#' @examples
+#' set.seed(1)
+#' sim <- simulate_var(n = 5, p = 1, nobs = 150, density = 0.2)
+#' fit <- fit_var(sim$series, p = 1)
+#' accuracy(sim$A[[1]], fit$A[[1]])
 #' @export
 accuracy <- function(reference_m, a) {
   n <- ncol(a)
@@ -164,6 +190,10 @@ accuracy <- function(reference_m, a) {
 #' @return The true negative rate (between 0 and 1), or NA if there are no
 #'   actual negatives in the reference matrix
 #'
+#' @examples
+#' true_a <- matrix(c(0.5, 0, 0, 0.3), 2)
+#' est_a <- matrix(c(0.4, 0.1, 0, 0), 2)
+#' true_negative_rate(true_a, est_a)  # 1 of the 2 true zeros kept at zero
 #' @export
 true_negative_rate <- function(reference_m, a) {
   actual_negatives <- reference_m == 0
@@ -189,6 +219,10 @@ true_negative_rate <- function(reference_m, a) {
 #' @return The true positive rate (between 0 and 1), or NA if there are no
 #'   actual positives in the reference matrix
 #'
+#' @examples
+#' true_a <- matrix(c(0.5, 0, 0, 0.3), 2)
+#' est_a <- matrix(c(0.4, 0.1, 0, 0), 2)
+#' true_positive_rate(true_a, est_a)  # 1 of the 2 true non-zeros found
 #' @export
 true_positive_rate <- function(reference_m, a) {
   actual_positives <- reference_m != 0

@@ -20,3 +20,9 @@ An \code{image} plot with a specific color palette
 \description{
 Plot all the matrices of a VAR model
 }
+\examples{
+set.seed(1)
+sim <- simulate_var(n = 5, p = 1, nobs = 150, density = 0.2)
+fit <- fit_var(sim$series, p = 1)
+plot_var(sim, fit)  # true and estimated coefficients side by side
+}

@@ -50,49 +50,39 @@ which always use their own minimum;
 \code{lambdas_list}: with \code{method = "cv"}, a grid of lambdas for
 cross validation to search instead of the default path; ignored, with a
 warning, where \code{lambda} is;
-\code{leaveOut}: in the time slice validation leave out the last
-\code{leaveOutLast} observations (default = 15);
+\code{leaveOut}: the number of final observations the time-slice
+validation holds out, one at a time, to choose lambda (default = 10);
 \code{horizon}: the forecast horizon used to score the time-slice
 validation. Fixed at 1 in this version; other values are not yet
 implemented and are rejected.}
 }
 \value{
-An object of class \code{c("varx", "var")} with elements:
-
-\code{newA} the list (of length \code{p}) of the estimated
-endogenous coefficient matrices, \code{n x n}
-
-\code{B} the list (of length \code{m}) of the estimated exogenous
-coefficient matrices, \code{n x k}
-
-\code{A} the list of the matrices of the joint
-\code{(n + k)}-series regression from which \code{newA} and \code{B} are
-taken. \code{impulse_response()}, \code{companion_var()} and
-\code{summary()} use \code{newA} and the endogenous block of
-\code{sigma}, so the exogenous inputs are not treated as shocks.
+An object of class \code{c("varx", "var")} with the elements of
+\code{\link{fit_var}}, computed on the joint regression of the \code{n}
+endogenous series and the \code{k} inputs, plus:
+\describe{
+  \item{\code{newA}}{the list of the \code{p} estimated endogenous
+    coefficient matrices, \code{n x n}.}
+  \item{\code{B}}{the list of the \code{m} estimated exogenous coefficient
+    matrices, \code{n x k}.}
+}
+\code{A} holds the joint \code{(n + k)}-series matrices from which
+\code{newA} and \code{B} are taken. \code{impulse_response()},
+\code{companion_var()} and \code{summary()} use \code{newA} and the
+endogenous block of \code{sigma}, so the inputs are not treated as shocks.
 \code{error_bands_irf()} and \code{test_granger()} do not yet support VARX
 fits and stop.
-
-\code{fit} the results of the penalized LS estimation
-
-\code{mse} the mean square error of the cross validation
-
-\code{time} elapsed time for the estimation
-
-\code{residuals} the time series of the residuals
-
-\code{threshold}, \code{threshold_type}, \code{threshold_const}
-the thresholding actually applied: \code{threshold} is \code{FALSE},
-\code{TRUE} or the numeric cutoff given. \code{threshold_type} and
-\code{threshold_const} are \code{NA} where they did not apply: with no
-threshold, with a numeric cutoff, and, for the constant, with any cutoff
-other than \code{"theory"}.
-
-\code{alpha} the elastic-net mixing parameter used; \code{NA} for
-\code{"SCAD"} and \code{"MCP"}, which do not use it.
 }
 \description{
 A function to estimate a (possibly high-dimensional)
 multivariate VARX time series using penalized least squares methods,
 such as ENET, SCAD or MC+.
+}
+\examples{
+set.seed(1)
+sim <- simulate_varx(n = 5, k = 2, p = 1, m = 1, nobs = 150,
+                     density_a1 = 0.2)
+fit <- fit_varx(sim$series, p = 1, xt_matrix = sim$Xt, m = 1)
+fit
+fit$B[[1]]  # effect of the two inputs on the five series
 }

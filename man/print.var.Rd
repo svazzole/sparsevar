@@ -7,22 +7,23 @@
 \method{print}{var}(x, digits = 4, ...)
 }
 \arguments{
-\item{x}{an object of class `var`, as returned by [fit_var()] or
-[simulate_var()].}
+\item{x}{an object of class \code{var}, as returned by \code{\link[=fit_var]{fit_var()}} or
+\code{\link[=simulate_var]{simulate_var()}}.}
 
-\item{digits}{number of significant digits used for `lambda` and the MSE.}
+\item{digits}{number of significant digits used for \code{lambda} and the MSE.}
 
 \item{...}{ignored, present for compatibility with the generic.}
 }
 \value{
-`x`, invisibly.
+\code{x}, invisibly.
 }
 \description{
 Compact one-screen summary of a fitted or simulated VAR object.
 Every figure is read from the object; nothing is re-estimated.
 }
 \examples{
-sim <- simulate_var(n = 5, p = 1, nobs = 100)
+set.seed(1)
+sim <- simulate_var(n = 5, p = 1, nobs = 150, density = 0.2)
 fit <- fit_var(sim$series, p = 1)
 print(fit)
 

@@ -7,15 +7,15 @@
 \method{print}{varx}(x, digits = 4, ...)
 }
 \arguments{
-\item{x}{an object of class `varx`, as returned by [fit_varx()] or
-[simulate_varx()].}
+\item{x}{an object of class \code{varx}, as returned by \code{\link[=fit_varx]{fit_varx()}} or
+\code{\link[=simulate_varx]{simulate_varx()}}.}
 
-\item{digits}{number of significant digits used for `lambda` and the MSE.}
+\item{digits}{number of significant digits used for \code{lambda} and the MSE.}
 
 \item{...}{ignored, present for compatibility with the generic.}
 }
 \value{
-`x`, invisibly.
+\code{x}, invisibly.
 }
 \description{
 Compact one-screen summary of a fitted VARX object. The

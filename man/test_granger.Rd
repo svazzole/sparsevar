@@ -43,3 +43,12 @@ Note that the bootstrap used here resamples residuals around a penalised
 fit. Such a bootstrap is not in general consistent for LASSO-type
 estimators, so the resulting levels should be read as approximate.
 }
+\examples{
+set.seed(1)
+sim <- simulate_var(n = 4, p = 1, nobs = 150, density = 0.3)
+fit <- fit_var(sim$series, p = 1)
+irf <- impulse_response(fit, len = 10)
+eb <- error_bands_irf(fit, irf, m = 50, verbose = FALSE)
+gc <- test_granger(fit, eb)
+attr(gc, "causality")  # [i, j]: does series j Granger-cause series i?
+}

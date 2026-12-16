@@ -18,3 +18,9 @@ A data frame with columns \code{AIC}, \code{BIC}, and
 This function computes information criteria (AIC, Schwartz and
 Hannan-Quinn) for VARs.
 }
+\examples{
+set.seed(1)
+sim <- simulate_var(n = 4, p = 2, nobs = 150, density = 0.3)
+fits <- lapply(1:3, function(p) fit_var(sim$series, p = p))
+inform_crit(fits)
+}

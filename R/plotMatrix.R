@@ -10,6 +10,9 @@
 #' @usage plot_matrix(m, colors)
 #'
 #' @importFrom rlang .data
+#' @examples
+#' set.seed(1)
+#' plot_matrix(create_sparse_matrix(n = 8, density = 0.2))
 #' @export
 plot_matrix <- function(m, colors = "dark") {
   if (!is.matrix(m)) {
@@ -62,12 +65,21 @@ plot_matrix <- function(m, colors = "dark") {
 #' @return An \code{image} plot with a specific color palette
 #' @usage plot_var(..., colors)
 #'
+#' @examples
+#' set.seed(1)
+#' sim <- simulate_var(n = 5, p = 1, nobs = 150, density = 0.2)
+#' fit <- fit_var(sim$series, p = 1)
+#' plot_var(sim, fit)  # true and estimated coefficients side by side
 #' @export
 plot_var <- function(..., colors = "dark") {
   vars <- list(...)
   l <- length(vars)
+  # with no input, vars[[1]] below failed with "subscript out of bounds"
+  if (l == 0) {
+    stop("plot_var() needs at least one var object.", call. = FALSE)
+  }
 
-  for (i in 1:l) {
+  for (i in seq_len(l)) {
     if (!check_is_var(vars[[i]])) {
       stop("Inputs must be var objects")
     }
@@ -76,19 +88,19 @@ plot_var <- function(..., colors = "dark") {
   pl <- list()
   varorder <- length(vars[[1]]$A)
   different_var_order <- FALSE
-  for (i in 1:l) {
+  for (i in seq_len(l)) {
     if (varorder != length(vars[[i]]$A)) {
       different_var_order <- TRUE
       varorder <- min(varorder, length(vars[[i]]$A))
     }
   }
 
-  if (different_var_order == TRUE) {
+  if (isTRUE(different_var_order)) {
     warning("Different VAR orders: plotting up to the min one")
   }
 
-  for (i in 1:l) {
-    for (j in 1:varorder) {
+  for (i in seq_len(l)) {
+    for (j in seq_len(varorder)) {
       pl[[((i - 1) * varorder) + j]] <- plot_matrix(vars[[i]]$A[[j]],
                                                     colors = colors)
     }
@@ -108,6 +120,11 @@ plot_var <- function(..., colors = "dark") {
 #' the positive)
 #' @usage plot_vecm(v)
 #'
+#' @examples
+#' set.seed(1)
+#' sim <- simulate_var(n = 4, p = 1, nobs = 200, density = 0.3)
+#' vecm <- fit_vecm(apply(sim$series, 2, cumsum) + 50, p = 1)
+#' plot_vecm(vecm)
 #' @export
 plot_vecm <- function(v) {
   if (!inherits(v, "vecm")) {
@@ -120,7 +137,7 @@ plot_vecm <- function(v) {
   pl[[1]] <- plot_matrix(v$Pi)
 
   if (l > 0) {
-    for (i in 1:l) {
+    for (i in seq_len(l)) {
       pl[[i + 1]] <- plot_matrix(v$G[[i]])
     }
   }
@@ -174,7 +191,7 @@ multiplot <- function(..., plotlist = NULL, cols = 1, layout = NULL) {
     )
 
     # Make each plot, in the correct location
-    for (i in 1:num_plots) {
+    for (i in seq_len(num_plots)) {
       # Get the i,j matrix positions of the regions that contain this subplot
       matchidx <- as.data.frame(which(layout == i, arr.ind = TRUE))
 

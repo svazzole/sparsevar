@@ -19,3 +19,7 @@ green for the positive)
 \description{
 Plot a sparse matrix
 }
+\examples{
+set.seed(1)
+plot_matrix(create_sparse_matrix(n = 8, density = 0.2))
+}

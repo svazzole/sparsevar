@@ -40,8 +40,8 @@ non-zero entry.}
 are \code{"normal"} or \code{"bimodal"}.}
 
 \item{covariance}{type of covariance matrix to use in the simulation.
-Possible values: \code{"toeplitz"}, \code{"block1"}, \code{"block2"} or
-simply \code{"diagonal"}.}
+Possible values: \code{"Toeplitz"} (default), \code{"Wishart"},
+\code{"block1"}, \code{"block2"} or \code{"diagonal"}.}
 
 \item{...}{the options for the simulation. These are:
 \code{mu_mat}: the mean of the entries of the VAR matrices (default 0);
@@ -64,4 +64,10 @@ S the variance/covariance matrix of the process
 \description{
 This function generates a simulated multivariate VAR
 time series.
+}
+\examples{
+set.seed(1)
+sim <- simulate_varx(n = 5, k = 2, p = 1, m = 1, nobs = 150,
+                     density_a1 = 0.2)
+sim
 }

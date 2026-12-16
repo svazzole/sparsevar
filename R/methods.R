@@ -1,4 +1,5 @@
 #' @name print.var
+#' @md
 #' @title Print a sparse VAR model
 #'
 #' @description Compact one-screen summary of a fitted or simulated VAR object.
@@ -12,7 +13,8 @@
 #' @return `x`, invisibly.
 #'
 #' @examples
-#' sim <- simulate_var(n = 5, p = 1, nobs = 100)
+#' set.seed(1)
+#' sim <- simulate_var(n = 5, p = 1, nobs = 150, density = 0.2)
 #' fit <- fit_var(sim$series, p = 1)
 #' print(fit)
 #'
@@ -45,6 +47,7 @@ print.var <- function(x, digits = 4, ...) {
 }
 
 #' @name print.vecm
+#' @md
 #' @title Print a sparse VECM model
 #'
 #' @description Compact one-screen summary of a fitted VECM object. In addition
@@ -88,6 +91,7 @@ print.vecm <- function(x, digits = 4, ...) {
 }
 
 #' @name print.varx
+#' @md
 #' @title Print a sparse VARX model
 #'
 #' @description Compact one-screen summary of a fitted VARX object. The
@@ -131,6 +135,7 @@ print.varx <- function(x, digits = 4, ...) {
 }
 
 #' @name summary.var
+#' @md
 #' @title Summarize a sparse VAR model
 #'
 #' @description The longer view of a fitted VAR: the density of each lag matrix
@@ -158,7 +163,8 @@ print.varx <- function(x, digits = 4, ...) {
 #'   the equations differ.
 #'
 #' @examples
-#' sim <- simulate_var(n = 5, p = 2, nobs = 120)
+#' set.seed(1)
+#' sim <- simulate_var(n = 5, p = 2, nobs = 150, density = 0.2)
 #' fit <- fit_var(sim$series, p = 2)
 #' summary(fit)
 #'
@@ -216,6 +222,7 @@ summary.var <- function(object, ...) {
 }
 
 #' @name print.summary.var
+#' @md
 #' @title Print a sparse VAR summary
 #'
 #' @param x an object of class `summary.var`, as returned by [summary.var()].

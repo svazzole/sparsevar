@@ -41,3 +41,10 @@ A function to estimate a (possibly big)
 multivariate VECM time series using penalized least squares
 methods, such as ENET, SCAD or MC+.
 }
+\examples{
+set.seed(1)
+sim <- simulate_var(n = 4, p = 1, nobs = 200, density = 0.3)
+levels <- apply(sim$series, 2, cumsum) + 50  # integrated, positive series
+vecm <- fit_vecm(levels, p = 1)
+vecm
+}

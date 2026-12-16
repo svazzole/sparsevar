@@ -18,3 +18,9 @@ A matrix of dimension (number of variables) x (num_steps) containing
 \description{
 This function computes forecasts for a given VAR.
 }
+\examples{
+set.seed(1)
+sim <- simulate_var(n = 4, p = 2, nobs = 150, density = 0.3)
+fit <- fit_var(sim$series, p = 2)
+compute_forecasts(fit, num_steps = 5)  # one column per step ahead
+}

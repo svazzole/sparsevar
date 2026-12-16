@@ -38,6 +38,11 @@
 #' time series and \code{noises} the time series of errors
 #' @return S the variance/covariance matrix of the process
 #'
+#' @examples
+#' set.seed(1)
+#' sim <- simulate_var(n = 10, p = 2, nobs = 200, density = 0.05)
+#' dim(sim$series)
+#' sum(sim$A[[1]] != 0)  # non-zero entries in the first lag matrix
 #' @export
 simulate_var <- function(n = 100, p = 1, nobs = 250,
                          rho = 0.5, density = 0.05,
@@ -85,7 +90,7 @@ simulate_var <- function(n = 100, p = 1, nobs = 250,
   } else {
     stable <- FALSE
     while (!stable) {
-      for (i in 1:p) {
+      for (i in seq_len(p)) {
         out$A[[i]] <- create_sparse_matrix(density = density, n = n,
                                            method = method, stationary = TRUE,
                                            p = p,
@@ -175,7 +180,7 @@ generate_var_series <- function(nobs, mu, ar, sigma, skip = 200) {
   for (it in ist:n_t) {
     tmp <- matrix(at[it, ], 1, n)
 
-    for (i in 1:p) {
+    for (i in seq_len(p)) {
       ph <- ar[[i]]
       ztm <- matrix(zt[it - i, ], 1, n)
       tmp <- tmp + ztm %*% t(ph)
@@ -201,7 +206,7 @@ check_matrices <- function(a) {
 
   l <- length(a)
   if (l > 1) {
-    for (i in 1:(l - 1)) {
+    for (i in seq_len(l - 1)) {
       if (sum(1 - (dim(a[[i]]) == dim(a[[i + 1]]))) != 0) {
         return(FALSE)
       }

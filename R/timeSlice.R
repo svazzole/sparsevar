@@ -20,11 +20,9 @@ time_slice_var_enet <- function(data, p, opt) {
   nc <- ncol(data)
 
   thr <- resolve_threshold(opt)
-  return_fit <- ifelse(!is.null(opt$returnFit), opt$returnFit, FALSE)
-  # Cov method: method_cov <- ifelse(!is.null(opt$methodCov),
-  #                                  opt$methodCov, "tiger")
-  a <- ifelse(!is.null(opt$alpha), opt$alpha, 1)
-  l <- ifelse(!is.null(opt$leaveOut), opt$leaveOut, 10)
+  return_fit <- want_fit_object(opt)
+  a <- opt_value(opt, "alpha", 1)
+  l <- opt_value(opt, "leaveOut", 10)
   ## TODO: Add the look ahead period > 1
   # Look ahead: horizon <- 1
   win_length <- nr - l
@@ -36,7 +34,7 @@ time_slice_var_enet <- function(data, p, opt) {
   res_ts <- matrix(0, ncol = l + 1, nrow = length(lam))
   res_ts[, 1] <- lam
 
-  for (i in 1:l) {
+  for (i in seq_len(l)) {
     d <- data[i:(win_length + i), ]
     tr_win <- d[1:(nrow(d) - 1), ]
     fit <- var_enet(tr_win, p, lam, opt)
@@ -90,7 +88,7 @@ time_slice_var_enet <- function(data, p, opt) {
   output$A <- a
 
   # Do you want the fit?
-  if (return_fit == TRUE) {
+  if (isTRUE(return_fit)) {
     output$fit <- fit
   }
 
@@ -119,9 +117,8 @@ time_slice_var_scad <- function(data, p, opt, penalty) {
   nc <- ncol(data)
 
   thr <- resolve_threshold(opt)
-  a <- ifelse(!is.null(opt$alpha), opt$alpha, 1)
-  ## TODO: Add the look ahead period > 1
-  l <- ifelse(!is.null(opt$leaveOut), opt$leaveOut, 10)
+  # no alpha here: ncvreg is always called with alpha = 1 (T3c)
+  l <- opt_value(opt, "leaveOut", 10)
   win_length <- nr - l
 
   # the training window, used only to build the lambda grid
@@ -144,7 +141,7 @@ time_slice_var_scad <- function(data, p, opt, penalty) {
   res_ts <- matrix(0, ncol = l + 1, nrow = length(lam))
   res_ts[, 1] <- lam
 
-  for (i in 1:l) {
+  for (i in seq_len(l)) {
     d <- data[i:(win_length + i), ]
     tr_win <- d[1:(nrow(d) - 1), ]
     # See the ENET path: the held-out row must be standardized the way the
@@ -217,10 +214,8 @@ time_slice_var_scad <- function(data, p, opt, penalty) {
   output$A <- a
 
   # Do you want the fit?
-  if (!is.null(opt$returnFit)) {
-    if (opt$returnFit == TRUE) {
-      output$fit <- fit
-    }
+  if (want_fit_object(opt)) {
+    output$fit <- fit
   }
 
   output$lambda <- final_res[ix, 1]
@@ -248,7 +243,7 @@ compute_errors <- function(data, p, fit, penalty = "ENET") {
 
   err <- rep(0, ncol = 1, nrow = nr)
 
-  for (i in 1:l) {
+  for (i in seq_len(l)) {
     if (penalty == "ENET") {
       a_vector <- stats::coef(fit, s = fit$lambda[i])
       a <- matrix(a_vector[2:length(a_vector)],
@@ -264,7 +259,7 @@ compute_errors <- function(data, p, fit, penalty = "ENET") {
     a <- split_matrix(a, p)
     n <- data[nr, ]
     f <- rep(0, nrow = nc, ncol = 1)
-    for (k in 1:p) {
+    for (k in seq_len(p)) {
       f <- f + a[[k]] %*% data[((nr - 1) - (k - 1)), ]
     }
     err[i] <- mean((f - n)^2)

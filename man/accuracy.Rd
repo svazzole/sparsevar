@@ -18,3 +18,9 @@ A numeric value between 0 and 1 representing the accuracy of the fit,
 \description{
 Compute the accuracy of a fit
 }
+\examples{
+set.seed(1)
+sim <- simulate_var(n = 5, p = 1, nobs = 150, density = 0.2)
+fit <- fit_var(sim$series, p = 1)
+accuracy(sim$A[[1]], fit$A[[1]])
+}

@@ -7,14 +7,14 @@
 \method{print}{vecm}(x, digits = 4, ...)
 }
 \arguments{
-\item{x}{an object of class `vecm`, as returned by [fit_vecm()].}
+\item{x}{an object of class \code{vecm}, as returned by \code{\link[=fit_vecm]{fit_vecm()}}.}
 
-\item{digits}{number of significant digits used for `lambda` and the MSE.}
+\item{digits}{number of significant digits used for \code{lambda} and the MSE.}
 
 \item{...}{ignored, present for compatibility with the generic.}
 }
 \value{
-`x`, invisibly.
+\code{x}, invisibly.
 }
 \description{
 Compact one-screen summary of a fitted VECM object. In addition

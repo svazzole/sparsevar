@@ -8,16 +8,24 @@
 (such as VAR and VECM), under the sparsity hypothesis.}
 \description{
 It performs the estimation of the matrices of the models using penalized
-least squares methods such as LASSO, SCAD and MCP.
+least squares methods such as the elastic net (including the LASSO), SCAD
+and MCP.
 }
-\section{sparsevar functions}{
+\section{Main functions}{
 
-\code{fit_var}, \code{fit_vecm}, \code{simulate_var},
-\code{create_sparse_matrix},
-\code{plotMatrix}, \code{plotVAR}, \code{plotVECM}
-\code{l2norm}, \code{l1norm}, \code{lInftyNorm}, \code{maxNorm},
-\code{frobNorm},
-\code{spectralRadius}, \code{spectralNorm}, \code{impulseResponse}
+Estimation: \code{\link{fit_var}}, \code{\link{fit_varx}},
+\code{\link{fit_vecm}} and \code{\link{decompose_pi}}.
+Inference: \code{\link{impulse_response}}, \code{\link{error_bands_irf}}
+and \code{\link{test_granger}}.
+Forecasting and model choice: \code{\link{compute_forecasts}} and
+\code{\link{inform_crit}}.
+Simulation: \code{\link{simulate_var}}, \code{\link{simulate_varx}} and
+\code{\link{create_sparse_matrix}}; scoring a recovered structure:
+\code{\link{accuracy}}, \code{\link{true_positive_rate}},
+\code{\link{true_negative_rate}} and \code{\link{frob_norm}}.
+Plots: \code{\link{plot_var}}, \code{\link{plot_vecm}},
+\code{\link{plot_matrix}}, \code{\link{plot_irf}} and
+\code{\link{plot_irf_grid}}.
 }
 
 \seealso{

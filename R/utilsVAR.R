@@ -342,17 +342,17 @@ standardization <- function(data, opt) {
 
   # NB: named do_scale, not scale, so it cannot shadow stats::scale for
   # readers of the code below.
-  do_scale <- ifelse(is.null(opt$scale), FALSE, opt$scale)
+  do_scale <- opt_value(opt, "scale", FALSE)
   # center the matrix columns (default)
-  center <- ifelse(is.null(opt$center), TRUE, opt$center)
+  center <- opt_value(opt, "center", TRUE)
 
-  if (center == TRUE) {
+  if (isTRUE(center)) {
     m <- colMeans(data)
   } else {
     m <- rep(0, nc)
   }
 
-  if (do_scale == TRUE) {
+  if (isTRUE(do_scale)) {
     sds <- apply(sweep(data, 2, m, "-"), 2, stats::sd)
     sds[sds == 0 | !is.finite(sds)] <- 1
   } else {
@@ -526,7 +526,7 @@ var_mcp <- function(data, p, lambdas, opt) {
 split_matrix <- function(m, p) {
   nr <- nrow(m)
   a <- list()
-  for (i in 1:p) {
+  for (i in seq_len(p)) {
     ix <- ((i - 1) * nr) + (1:nr)
     a[[i]] <- m[1:nr, ix]
   }
@@ -540,7 +540,7 @@ duplicate_matrix <- function(data, p) {
   output_data <- data
 
   if (p > 1) {
-    for (i in 1:(p - 1)) {
+    for (i in seq_len(p - 1)) {
       tmp_data <- matrix(0, nrow = nr, ncol = nc)
       tmp_data[(i + 1):nr, ] <- data[1:(nr - i), ]
       output_data <- cbind(output_data, tmp_data)
@@ -559,7 +559,7 @@ compute_residuals <- function(data, a) {
   res <- matrix(0, ncol = nc, nrow = nr)
   f <- matrix(0, ncol = nc, nrow = nr)
 
-  for (i in 1:p) {
+  for (i in seq_len(p)) {
     tmp_d <- rbind(matrix(0, nrow = i, ncol = nc), data[1:(nrow(data) - i), ])
     tmp_f <- t(a[[i]] %*% t(tmp_d))
     f <- f + tmp_f
@@ -579,6 +579,12 @@ compute_residuals <- function(data, a) {
 #'
 #' @return A sparse matrix (of class \code{dgCMatrix}) representing the
 #'   companion form of the VAR(p) process.
+#' @examples
+#' set.seed(1)
+#' sim <- simulate_var(n = 4, p = 2, nobs = 150, density = 0.3)
+#' fit <- fit_var(sim$series, p = 2)
+#' big_a <- companion_var(fit)
+#' max(Mod(eigen(as.matrix(big_a))$values))  # below 1: the fit is stable
 #' @export
 companion_var <- function(v) {
   if (!check_is_var(v)) {
@@ -590,7 +596,7 @@ companion_var <- function(v) {
   p <- length(a)
   if (p > 1) {
     big_a <- Matrix::Matrix(0, nrow = p * nc, ncol = p * nc, sparse = TRUE)
-    for (k in 1:p) {
+    for (k in seq_len(p)) {
       ix <- ((k - 1) * nc) + (1:nc)
       big_a[1:nc, ix] <- a[[k]]
     }
@@ -640,7 +646,7 @@ bootstrapped_var <- function(v) {
     ix <- sample((p + 1):t, 1)
     u <- r[ix, ]
     vv <- rep(0, n)
-    for (i in 1:p) {
+    for (i in seq_len(p)) {
       ph <- a[[i]]
       vv <- vv + ph %*% zt[(t0 - i), ]
     }
@@ -685,6 +691,14 @@ bootstrapped_var <- function(v) {
 #'   a non-causal pair are set to zero. The logical \code{n x n} causality
 #'   matrix is attached as the attribute \code{"causality"}, with entry
 #'   \eqn{(i, j)} \code{TRUE} when \eqn{j} Granger-causes \eqn{i}.
+#' @examples
+#' set.seed(1)
+#' sim <- simulate_var(n = 4, p = 1, nobs = 150, density = 0.3)
+#' fit <- fit_var(sim$series, p = 1)
+#' irf <- impulse_response(fit, len = 10)
+#' eb <- error_bands_irf(fit, irf, m = 50, verbose = FALSE)
+#' gc <- test_granger(fit, eb)
+#' attr(gc, "causality")  # [i, j]: does series j Granger-cause series i?
 #' @export
 test_granger <- function(v, eb, alpha = 0.05) {
   stop_if_varx_fit(v, "test_granger()")
@@ -723,8 +737,8 @@ test_granger <- function(v, eb, alpha = 0.05) {
 
   causal <- matrix(FALSE, nrow = nc, ncol = nc)
 
-  for (i in 1:nc) {
-    for (j in 1:nc) {
+  for (i in seq_len(nc)) {
+    for (j in seq_len(nc)) {
       # column indices of entry (i, j) across the p lags
       ix <- j + nc * (0:(p - 1))
       keep <- ix[usable[i, ix]]
@@ -750,7 +764,7 @@ test_granger <- function(v, eb, alpha = 0.05) {
   }
 
   out <- list()
-  for (l in 1:p) {
+  for (l in seq_len(p)) {
     out[[l]] <- v$A[[l]] * causal
   }
   attr(out, "causality") <- causal
@@ -769,17 +783,22 @@ test_granger <- function(v, eb, alpha = 0.05) {
 #' @return A data frame with columns \code{AIC}, \code{BIC}, and
 #'   \code{HannanQuinn} containing the information criteria values for each
 #'   VAR model in the input list.
+#' @examples
+#' set.seed(1)
+#' sim <- simulate_var(n = 4, p = 2, nobs = 150, density = 0.3)
+#' fits <- lapply(1:3, function(p) fit_var(sim$series, p = p))
+#' inform_crit(fits)
 #' @export
 inform_crit <- function(v) {
   if (is.list(v)) {
     k <- length(v)
     r <- matrix(0, nrow = k, ncol = 3)
-    for (i in 1:k) {
+    for (i in seq_len(k)) {
       if (inherits(v[[i]], c("var", "vecm"))) {
         p <- length(v[[i]]$A)
         # Compute sparsity
         s <- 0
-        for (l in 1:p) {
+        for (l in seq_len(p)) {
           s <- s + sum(v[[i]]$A[[l]] != 0)
         }
         sp <- s / (p * ncol(v[[i]]$A[[1]])^2)
@@ -807,8 +826,8 @@ estimate_covariance <- function(res, ...) {
   nc <- ncol(res)
   s <- corpcor::cov.shrink(res, verbose = FALSE)
   sigma <- matrix(0, ncol = nc, nrow = nc)
-  for (i in 1:nc) {
-    for (j in 1:nc) {
+  for (i in seq_len(nc)) {
+    for (j in seq_len(nc)) {
       sigma[i, j] <- s[i, j]
     }
   }
@@ -826,6 +845,11 @@ estimate_covariance <- function(res, ...) {
 #'
 #' @return A matrix of dimension (number of variables) x (num_steps) containing
 #'   the forecasted values for each variable at each forecast horizon.
+#' @examples
+#' set.seed(1)
+#' sim <- simulate_var(n = 4, p = 2, nobs = 150, density = 0.3)
+#' fit <- fit_var(sim$series, p = 2)
+#' compute_forecasts(fit, num_steps = 5)  # one column per step ahead
 #' @export
 compute_forecasts <- function(v, num_steps = 1) {
   if (!check_is_var(v)) {
@@ -846,26 +870,21 @@ compute_forecasts <- function(v, num_steps = 1) {
     nc <- ncol(v[[1]])
     p <- length(v)
 
+    checkmate::assert_count(num_steps, positive = TRUE)
     f <- matrix(0, nrow = nc, ncol = num_steps)
 
-    tmp_data <- matrix(data = t(data[(nr - p + 1):nr, ]),
-                       nrow = nc,
-                       ncol = num_steps)
-    nr <- ncol(tmp_data)
-
-    for (n in 1:num_steps) {
-      for (k in 1:p) {
-        if (n == 1) {
-          f[, n] <- f[, n] + v[[k]] %*% tmp_data[, nr - k + 1]
-        } else {
-          if (nr > 1) {
-            tmp_data <- cbind(tmp_data[, 2:nr], f[, n - 1])
-          } else {
-            tmp_data <- as.matrix(f[, n - 1])
-          }
-          f[, n] <- f[, n] + v[[k]] %*% tmp_data[, nr - k + 1]
-        }
+    # The state is the last p observations, oldest first, and each forecast
+    # is appended to it. This used to recycle the last p rows across
+    # num_steps columns, so for p > 1 the lags were matched to the wrong
+    # observations, the state was shifted once per lag rather than once per
+    # step, and a one-step forecast failed outright. p = 1 was unaffected.
+    state <- t(data[(nr - p + 1):nr, , drop = FALSE])
+    for (h in seq_len(num_steps)) {
+      newest <- ncol(state)
+      for (k in seq_len(p)) {
+        f[, h] <- f[, h] + as.vector(v[[k]] %*% state[, newest - k + 1])
       }
+      state <- cbind(state, f[, h])
     }
   }
   # `f` is on the scale the model was fitted on. Undo the standardization

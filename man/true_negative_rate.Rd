@@ -20,3 +20,8 @@ Computes the True Negative Rate (Specificity) between a
   reference matrix and an estimated matrix. TNR = TN / (TN + FP), where
   negatives are zero entries in the reference matrix.
 }
+\examples{
+true_a <- matrix(c(0.5, 0, 0, 0.3), 2)
+est_a <- matrix(c(0.4, 0.1, 0, 0), 2)
+true_negative_rate(true_a, est_a)  # 1 of the 2 true zeros kept at zero
+}

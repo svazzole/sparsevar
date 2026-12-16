@@ -40,8 +40,8 @@ create_sparse_matrix <- function(
   opt <- list(...)
   validate_options(opt, c("mu_mat", "sd_mat"),
                    names(formals(create_sparse_matrix)))
-  mu <- ifelse(!is.null(opt$mu_mat), opt$mu_mat, 0)
-  sd <- ifelse(!is.null(opt$sd_mat), opt$sd_mat, 1)
+  mu <- opt_value(opt, "mu_mat", 0)
+  sd <- opt_value(opt, "sd_mat", 1)
   non_zero_elms <- density_count(density, n)
 
   if (method == "normal") {
@@ -82,7 +82,7 @@ create_sparse_matrix <- function(
     stop("Unknown method. Possible methods are normal or bimodal.")
   }
 
-  if (stationary == TRUE) {
+  if (isTRUE(stationary)) {
     # if spectral radius < 1 is needed, return the re-normalized matrix
     k <- 1
     # The nominal density, as before, wherever it gives at least one entry,

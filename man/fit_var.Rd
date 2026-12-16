@@ -46,37 +46,45 @@ which always use their own minimum;
 \code{lambdas_list}: with \code{method = "cv"}, a grid of lambdas for
 cross validation to search instead of the default path; ignored, with a
 warning, where \code{lambda} is;
-\code{leaveOut}: in the time slice validation leave out the
-last \code{leaveOutLast} observations (default = 15);
+\code{leaveOut}: the number of final observations the time-slice
+validation holds out, one at a time, to choose lambda (default = 10);
+\code{return_fit}: if \code{TRUE}, also return the underlying fit
+(\code{returnFit} is accepted too);
 \code{horizon}: the forecast horizon used to score the time-slice
 validation. Fixed at 1 in this version; other values are not yet
 implemented and are rejected.}
 }
 \value{
-\code{A} the list (of length \code{p}) of the estimated matrices
-of the process
-
-\code{fit} the results of the penalized LS estimation
-
-\code{lambda} the lambda the coefficients were taken at
-
-\code{mse}, \code{mse_sd} the cross-validation error at that
-lambda and its standard error; \code{NA} if \code{lambda} was given as a
-number that is not on the cross-validation grid
-
-\code{time} elapsed time for the estimation
-
-\code{residuals} the time series of the residuals
-
-\code{threshold}, \code{threshold_type}, \code{threshold_const}
-the thresholding actually applied: \code{threshold} is \code{FALSE},
-\code{TRUE} or the numeric cutoff given. \code{threshold_type} and
-\code{threshold_const} are \code{NA} where they did not apply: with no
-threshold, with a numeric cutoff, and, for the constant, with any cutoff
-other than \code{"theory"}.
-
-\code{alpha} the elastic-net mixing parameter used; \code{NA} for
-\code{"SCAD"} and \code{"MCP"}, which do not use it.
+An object of class \code{"var"} (with attribute \code{type =
+"fit"}), a list with elements:
+\describe{
+  \item{\code{A}}{the list of the \code{p} estimated \code{n x n}
+    coefficient matrices, on the scale of \code{series}.}
+  \item{\code{mu}, \code{sd}}{the column means and standard deviations the
+    data were standardized with; \code{sd} is all ones unless
+    \code{scale = TRUE}.}
+  \item{\code{series}}{the standardized data the model was fitted on, all
+    \code{T} rows, for either \code{method}.}
+  \item{\code{residuals}}{the \code{T x n} residuals. The first \code{p}
+    rows are not residuals, as there are no lags for them.}
+  \item{\code{sigma}}{the shrinkage estimate of the residual covariance.}
+  \item{\code{lambda}}{the penalty the coefficients were taken at.}
+  \item{\code{mse}, \code{mse_sd}}{the validation error at that lambda and
+    its standard deviation; \code{NA} if \code{lambda} was given as a number
+    that is not on the cross-validation grid.}
+  \item{\code{penalty}, \code{method}}{as given.}
+  \item{\code{threshold}, \code{threshold_type}, \code{threshold_const}}{the
+    thresholding actually applied: \code{threshold} is \code{FALSE},
+    \code{TRUE} or the numeric cutoff given. \code{threshold_type} and
+    \code{threshold_const} are \code{NA} where they did not apply: with no
+    threshold, with a numeric cutoff, and, for the constant, with any
+    cutoff other than \code{"theory"}.}
+  \item{\code{alpha}}{the elastic-net mixing parameter used; \code{NA} for
+    \code{"SCAD"} and \code{"MCP"}, which do not use it.}
+  \item{\code{time}}{the elapsed time of the estimation.}
+  \item{\code{fit}}{the underlying \pkg{glmnet} or \pkg{ncvreg} fit, only
+    with \code{return_fit = TRUE}.}
+}
 }
 \description{
 A function to estimate a (possibly high-dimensional)
@@ -128,6 +136,19 @@ under no minimum-signal (beta-min) condition, so there is no guarantee about
 false negatives -- and in practice the thresholded estimator tends to
 \emph{under}-select, discarding some genuinely non-zero coefficients along
 with the spurious ones.
+}
+\examples{
+set.seed(1)
+sim <- simulate_var(n = 5, p = 1, nobs = 150, density = 0.2)
+fit <- fit_var(sim$series, p = 1, penalty = "ENET", method = "cv")
+fit
+
+# post-hoc thresholding, with the per-coefficient "theory" cutoff
+fit_thr <- fit_var(sim$series, p = 1, threshold = TRUE,
+                   threshold_type = "theory")
+# how much of the true structure was recovered
+true_positive_rate(sim$A[[1]], fit_thr$A[[1]])
+true_negative_rate(sim$A[[1]], fit_thr$A[[1]])
 }
 \references{
 Basu, S. and Michailidis, G. (2015). Regularized estimation in sparse

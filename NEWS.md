@@ -100,6 +100,33 @@
 
 ## Bug fixes
 
+- `compute_forecasts()` was wrong for every VAR of order `p > 1`. It recycled
+  the last `p` observations across `num_steps` columns, so the lags were
+  matched to the wrong observations (which one depended on the parity of
+  `num_steps`), and it advanced the forecast state once per lag instead of
+  once per step. A one-step forecast from a VAR(2) failed with an error;
+  longer horizons were silently off, by 0.22 to 0.54 on a 4-series example.
+  VAR(1) forecasts were correct and are unchanged. Forecasts now follow the
+  VAR recursion exactly, and `num_steps` must be a positive integer.
+- `fit_var(..., return_fit = TRUE)` returned no fit object with
+  `method = "timeSlice"`, and `returnFit = TRUE` returned none with
+  `method = "cv"`: each path read only one of the two spellings. Both are now
+  accepted on both paths.
+- `plot_var()` called with no model now says so, instead of failing with
+  "subscript out of bounds".
+- `simulate_varx()` now checks `covariance` before drawing the coefficient
+  matrices rather than after, and rejects a negative `SNR` as
+  `simulate_var()` does, not only zero.
+- The help pages for `print()`, `summary()` and their methods rendered their
+  Markdown literally (backticks, `[fit_var()]`); they are now formatted.
+  `?fit_var` and `?fit_varx` document every element of the returned object,
+  and `leaveOut`'s default, which is 10 and not 15 as documented. The
+  `?simulate_varx` page listed `"toeplitz"`, which the code rejects. The
+  package help page listed functions renamed in 1.0.0.
+- Twenty exported functions gained runnable examples, among them
+  `fit_var()`, `fit_varx()`, `fit_vecm()`, `impulse_response()`,
+  `error_bands_irf()`, `test_granger()` and `compute_forecasts()`.
+
 - `threshold` given a number was silently swallowed: `threshold = 0.05`
   returned bit-for-bit the `"soft"` answer rather than thresholding at 0.05,
   because any non-zero number tested as `TRUE` and the value was then dropped.

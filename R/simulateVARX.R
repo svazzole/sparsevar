@@ -27,8 +27,8 @@
 #' @param method which method to use to generate the VAR matrix. Possible values
 #' are \code{"normal"} or \code{"bimodal"}.
 #' @param covariance type of covariance matrix to use in the simulation.
-#' Possible values: \code{"toeplitz"}, \code{"block1"}, \code{"block2"} or
-#' simply \code{"diagonal"}.
+#' Possible values: \code{"Toeplitz"} (default), \code{"Wishart"},
+#' \code{"block1"}, \code{"block2"} or \code{"diagonal"}.
 #' @param ... the options for the simulation. These are:
 #' \code{mu_mat}: the mean of the entries of the VAR matrices (default 0);
 #' \code{sd_mat}: the sd of the entries of the matrices (default 1);
@@ -43,6 +43,11 @@
 #' series and \code{noises} the time series of errors
 #' @return S the variance/covariance matrix of the process
 #'
+#' @examples
+#' set.seed(1)
+#' sim <- simulate_varx(n = 5, k = 2, p = 1, m = 1, nobs = 150,
+#'                      density_a1 = 0.2)
+#' sim
 #' @export
 simulate_varx <- function(n = 40, k = 10, p = 1, m = 1, nobs = 250, rho = 0.5,
                           density_a1 = 0.05, density_a2 = 0.5,
@@ -65,6 +70,10 @@ simulate_varx <- function(n = 40, k = 10, p = 1, m = 1, nobs = 250, rho = 0.5,
   validate_options(opt, c("SNR", "mu_mat", "sd_mat"),
                    names(formals(simulate_varx)))
   snr <- opt$SNR
+  # up front, before the stationarity loop rather than after it
+  checkmate::assert_choice(covariance,
+                           c("Toeplitz", "Wishart",
+                             "block1", "block2", "diagonal"))
 
   # Checked up front so an error names the block's own argument
   density_count(density_a1, n, "density_a1")
@@ -84,7 +93,7 @@ simulate_varx <- function(n = 40, k = 10, p = 1, m = 1, nobs = 250, rho = 0.5,
   p_x <- max(p, m)
 
   # Create D matrices (null)
-  for (i in 1:p_x) {
+  for (i in seq_len(p_x)) {
     out$A4[[i]] <- matrix(0, nrow = k, ncol = n)
   }
 
@@ -95,7 +104,7 @@ simulate_varx <- function(n = 40, k = 10, p = 1, m = 1, nobs = 250, rho = 0.5,
     s <- sample(1:p_x, 1)
 
     # Create random C matrices with a given density
-    for (i in 1:s) {
+    for (i in seq_len(s)) {
       out$A3[[i]] <- create_sparse_matrix(density = density_a3, n = k,
                                           method = method, stationary = TRUE,
                                           p = 1,
@@ -116,7 +125,7 @@ simulate_varx <- function(n = 40, k = 10, p = 1, m = 1, nobs = 250, rho = 0.5,
     }
 
     # Create random A matrices with a given density
-    for (i in 1:p) {
+    for (i in seq_len(p)) {
       out$A1[[i]] <- create_sparse_matrix(density = density_a1, n = n,
                                           method = method, stationary = TRUE,
                                           p = p,
@@ -137,7 +146,7 @@ simulate_varx <- function(n = 40, k = 10, p = 1, m = 1, nobs = 250, rho = 0.5,
     }
 
     # Create random B matrices
-    for (i in 1:m) {
+    for (i in seq_len(m)) {
       r <- max(k, n)
       tmp <- create_sparse_matrix(density = density_a2, n = r,
                                   method = method, stationary = TRUE,
@@ -152,7 +161,7 @@ simulate_varx <- function(n = 40, k = 10, p = 1, m = 1, nobs = 250, rho = 0.5,
     }
 
     # Now "glue" all the matrices together
-    for (i in 1:p_x) {
+    for (i in seq_len(p_x)) {
       tmp1 <- cbind(out$A1[[i]], out$A2[[i]])
       tmp2 <- cbind(out$A4[[i]], out$A3[[i]])
       out$A[[i]] <- rbind(tmp1, tmp2)
@@ -190,14 +199,11 @@ simulate_varx <- function(n = 40, k = 10, p = 1, m = 1, nobs = 250, rho = 0.5,
     c <- as.matrix(c[, , 1])
   } else if (covariance == "diagonal") {
     c <- diag(x = rho, nrow = n, ncol = n)
-  } else {
-    stop("Unknown covariance matrix type. Possible choices are:
-          toeplitz, block1, block2 or diagonal")
   }
 
   # Adjust Signal to Noise Ratio
   if (!is.null(snr)) {
-    if (snr == 0) {
+    if (snr <= 0) {
       stop("Signal to Noise Ratio must be greater than 0.")
     }
     s <- max(abs(c_var)) / opt$SNR
@@ -217,61 +223,4 @@ simulate_varx <- function(n = 40, k = 10, p = 1, m = 1, nobs = 250, rho = 0.5,
   out$sigma <- c
 
   out
-}
-
-generate_varx_series <- function(nobs, mu, ar, sigma, skip = 200) {
-
-  # This function creates the simulated time series
-
-  n <- nrow(sigma)
-  n_t <- nobs + skip
-  at <- mvtnorm::rmvnorm(n_t, rep(0, n), sigma)
-
-  p <- length(ar)
-
-  ist <- p + 1
-  zt <- matrix(0, n_t, n)
-
-  if (length(mu) == 0) {
-    mu <- rep(0, n)
-  }
-
-  for (it in ist:n_t) {
-    tmp <- matrix(at[it, ], 1, n)
-
-    for (i in 1:p) {
-      ph <- ar[[i]]
-      ztm <- matrix(zt[it - i, ], 1, n)
-      tmp <- tmp + ztm %*% t(ph)
-    }
-
-    zt[it, ] <- mu + tmp
-  }
-
-  # skip the first skip points to initialize the series
-  zt <- zt[(1 + skip):n_t, ]
-  at <- at[(1 + skip):n_t, ]
-
-  out <- list()
-  out$series <- zt
-  out$noises <- at
-  out
-}
-
-check_matrices_x <- function(a) {
-
-  # This function check if all the matrices passed have the same dimensions
-  if (!is.list(a)) {
-    stop("The matrices must be passed in a list")
-  } else {
-    l <- length(a)
-    if (l > 1) {
-      for (i in 1:(l - 1)) {
-        if (sum(1 - (dim(a[[i]]) == dim(a[[i + 1]]))) != 0) {
-          return(FALSE)
-        }
-      }
-    }
-  }
-  TRUE
 }

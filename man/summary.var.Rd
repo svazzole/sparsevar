@@ -7,20 +7,20 @@
 \method{summary}{var}(object, ...)
 }
 \arguments{
-\item{object}{an object of class `var`.}
+\item{object}{an object of class \code{var}.}
 
 \item{...}{ignored, present for compatibility with the generic.}
 }
 \value{
-an object of class `summary.var`, a list with elements `p`,
-  `n_series`, `n_obs`, `penalty`, `method`, `lambda`, `alpha`,
-  `threshold`, `threshold_type`, `threshold_const`, `mse`, `density`
-  (one row per lag) and `residual_sd` (one entry per equation). For a
-  VARX fit, `n_series`, `density` and `residual_sd` describe the
-  endogenous block `$newA`, and two more elements are added:
-  `n_exogenous` and `density_exogenous` (one row per lag of `$B`). The
-  settings fields are copied from the fit (see [fit_var()]) and are `NULL`
-  for objects that do not record them.
+an object of class \code{summary.var}, a list with elements \code{p},
+\code{n_series}, \code{n_obs}, \code{penalty}, \code{method}, \code{lambda}, \code{alpha},
+\code{threshold}, \code{threshold_type}, \code{threshold_const}, \code{mse}, \code{density}
+(one row per lag) and \code{residual_sd} (one entry per equation). For a
+VARX fit, \code{n_series}, \code{density} and \code{residual_sd} describe the
+endogenous block \verb{$newA}, and two more elements are added:
+\code{n_exogenous} and \code{density_exogenous} (one row per lag of \verb{$B}). The
+settings fields are copied from the fit (see \code{\link[=fit_var]{fit_var()}}) and are \code{NULL}
+for objects that do not record them.
 }
 \description{
 The longer view of a fitted VAR: the density of each lag matrix
@@ -29,14 +29,15 @@ equation. Both are what one wants when judging whether the fit has recovered
 a plausible structure.
 }
 \details{
-`residual_sd` is computed from `$residuals`, discarding the first
-  `p` rows, and is *not* the diagonal of `$sigma`. `$sigma` is a shrinkage
-  estimate whose variances are pulled toward a common target, so its
-  diagonal is close to constant across equations and does not describe how
-  the equations differ.
+\code{residual_sd} is computed from \verb{$residuals}, discarding the first
+\code{p} rows, and is \emph{not} the diagonal of \verb{$sigma}. \verb{$sigma} is a shrinkage
+estimate whose variances are pulled toward a common target, so its
+diagonal is close to constant across equations and does not describe how
+the equations differ.
 }
 \examples{
-sim <- simulate_var(n = 5, p = 2, nobs = 120)
+set.seed(1)
+sim <- simulate_var(n = 5, p = 2, nobs = 150, density = 0.2)
 fit <- fit_var(sim$series, p = 2)
 summary(fit)
 

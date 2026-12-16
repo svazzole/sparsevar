@@ -123,11 +123,11 @@ test_that("D5: class checks survive objects with several classes", {
   sim <- sparsevar::simulate_var(n = 4, p = 1, nobs = 120, sparsity = 0.3)
   fit <- sparsevar::fit_var(sim$series, p = 1)
 
-  expect_true(sparsevar::check_is_var(fit))
+  expect_true(without_deprecation(sparsevar::check_is_var(fit)))
 
   # attr(x, "class") == "var" errors on a length-2 class vector; inherits() does not
   class(fit) <- c("myWrapper", "var")
-  expect_true(sparsevar::check_is_var(fit))
+  expect_true(without_deprecation(sparsevar::check_is_var(fit)))
   expect_silent(sparsevar::compute_forecasts(fit, 1))
 })
 

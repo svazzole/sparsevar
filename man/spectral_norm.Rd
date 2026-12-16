@@ -15,3 +15,9 @@ A numeric value representing the spectral norm (largest singular value).
 \description{
 Compute the spectral norm of m
 }
+\section{Deprecated}{
+
+Exported only until sparsevar 1.2.0, after which it is internal. Calling
+it from outside the package warns.
+}
+

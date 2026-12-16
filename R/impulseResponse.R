@@ -48,8 +48,12 @@ impulse_response <- function(v, len = 20) {
 #' @return a matrix containing the indices of the impulse response function that
 #' are 0.
 #'
+#' @section Deprecated:
+#' Exported only until sparsevar 1.2.0, after which it is internal. Calling
+#' it from outside the package warns.
 #' @export
 check_impulse_zero <- function(irf) {
+  deprecate_export("check_impulse_zero")
   nx <- dim(irf)[1]
   ny <- dim(irf)[2]
   nz <- dim(irf)[3]

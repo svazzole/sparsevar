@@ -21,3 +21,9 @@ A \code{glmnet} object containing the fitted model.
 \description{
 Estimate VAR using ENET penalty
 }
+\section{Deprecated}{
+
+Exported only until sparsevar 1.2.0, after which it is internal. Calling
+it from outside the package warns. Use \code{fit_var(penalty = "ENET")} instead.
+}
+

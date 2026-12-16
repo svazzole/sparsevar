@@ -29,6 +29,7 @@ time_slice_var_enet <- function(data, p, opt) {
   # Look ahead: horizon <- 1
   win_length <- nr - l
 
+  # the training window, used only to build the lambda grid
   tr_dt <- transform_data(data[1:win_length, ], p, opt)
   lam <- glmnet::glmnet(tr_dt$X, tr_dt$y, alpha = a)$lambda
 
@@ -64,20 +65,28 @@ time_slice_var_enet <- function(data, p, opt) {
 
   elapsed <- Sys.time() - t
 
+  # The validation windows above only choose lambda; the model is the one
+  # just fitted on all T rows, so everything reported is on that sample (C3).
+  # This used to come from the training window 1..T-l, so $series ended at
+  # T - l and compute_forecasts() forecast periods already observed, while
+  # $mu was the mean of 1..T-2l and matched neither the fit nor $series.
+  std_full <- standardization(data, opt)
+  series_full <- apply_standardization(data, std_full)
+
   # Set to zero all the entries smaller than the cutoff. "theory" needs the
   # un-thresholded residuals, so this must happen before split_matrix().
-  a <- threshold_coefficients(a, tr_dt$series, nc, p, thr)
+  a <- threshold_coefficients(a, series_full, nc, p, thr)
 
   # Get back the list of VAR matrices (of length p)
   a <- split_matrix(a, p)
 
   # Now that we have the matrices compute the residuals
-  res <- compute_residuals(tr_dt$series, a)
+  res <- compute_residuals(series_full, a)
 
   # Create the output
   output <- list()
-  output$mu <- tr_dt$mu
-  output$sd <- tr_dt$sd
+  output$mu <- t(std_full$mu)
+  output$sd <- std_full$sd
   output$A <- a
 
   # Do you want the fit?
@@ -89,7 +98,7 @@ time_slice_var_enet <- function(data, p, opt) {
   output$mse <- final_res[ix, 2]
   output$mse_sd <- final_res[ix, 3]
   output$time <- elapsed
-  output$series <- tr_dt$series
+  output$series <- series_full
   output$residuals <- res
 
   # Variance/Covariance estimation
@@ -115,6 +124,7 @@ time_slice_var_scad <- function(data, p, opt, penalty) {
   l <- ifelse(!is.null(opt$leaveOut), opt$leaveOut, 10)
   win_length <- nr - l
 
+  # the training window, used only to build the lambda grid
   tr_dt <- transform_data(data[1:win_length, ], p, opt)
 
   if (penalty == "SCAD") {
@@ -177,11 +187,19 @@ time_slice_var_scad <- function(data, p, opt, penalty) {
 
   elapsed <- Sys.time() - t
 
+  # The validation windows above only choose lambda; the model is the one
+  # just fitted on all T rows, so everything reported is on that sample (C3).
+  # This used to come from the training window 1..T-l, so $series ended at
+  # T - l and compute_forecasts() forecast periods already observed, while
+  # $mu was the mean of 1..T-2l and matched neither the fit nor $series.
+  std_full <- standardization(data, opt)
+  series_full <- apply_standardization(data, std_full)
+
   # Set to zero all the entries smaller than the cutoff. "theory" needs the
-  # un-thresholded residuals, so this must happen before split_matrix(). Safe
-  # here only because the residuals below are now computed on tr_dt$series;
-  # on raw data sigma_i was inflated ~60% on any series with a non-zero mean.
-  a <- threshold_coefficients(a, tr_dt$series, nc, p, thr)
+  # un-thresholded residuals, so this must happen before split_matrix(). It
+  # needs the centred series: on raw data sigma_i was inflated ~60% on any
+  # series with a non-zero mean.
+  a <- threshold_coefficients(a, series_full, nc, p, thr)
 
   # Get back the list of VAR matrices (of length p)
   a <- split_matrix(a, p)
@@ -190,12 +208,12 @@ time_slice_var_scad <- function(data, p, opt, penalty) {
   # fitted on centered data, so the residuals must be too — and on the same
   # series the fit reports as $series, or the two disagree in length as well as
   # in location.
-  res <- compute_residuals(tr_dt$series, a)
+  res <- compute_residuals(series_full, a)
 
   # Create the output
   output <- list()
-  output$mu <- tr_dt$mu
-  output$sd <- tr_dt$sd
+  output$mu <- t(std_full$mu)
+  output$sd <- std_full$sd
   output$A <- a
 
   # Do you want the fit?
@@ -209,7 +227,7 @@ time_slice_var_scad <- function(data, p, opt, penalty) {
   output$mse <- final_res[ix, 2]
   output$mse_sd <- final_res[ix, 3]
   output$time <- elapsed
-  output$series <- tr_dt$series
+  output$series <- series_full
   output$residuals <- res
 
   # Variance/Covariance estimation

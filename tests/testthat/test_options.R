@@ -95,3 +95,33 @@ test_that("C2f: every fit path reports mse_sd", {
     expect_null(v$mseSD)
   }
 })
+
+# A1: fourteen incidental exports are deprecated and become internal in 1.2.0.
+test_that("A1: deprecated exports warn from outside, and work", {
+  m <- matrix(c(2, 0, 0, 1), 2)
+  expect_warning(v <- sparsevar::l1norm(m), class = "deprecatedWarning")
+  expect_identical(v, without_deprecation(sparsevar::l1norm(m)))
+  expect_warning(sparsevar::spectral_radius(m),
+                 "internal from sparsevar 1.2.0. Use max\\(Mod")
+  expect_warning(sparsevar::check_is_var(list()), "inherits")
+})
+
+test_that("A1: the package's own calls do not warn", {
+  # plot_var() draws; keep it from leaving an Rplots.pdf behind
+  grDevices::pdf(NULL)
+  on.exit(grDevices::dev.off(), add = TRUE)
+  set.seed(1)
+  d <- sparsevar::simulate_var(n = 4, p = 1, nobs = 120,
+                               sparsity = 0.3)$series
+  expect_no_warning({
+    f <- sparsevar::fit_var(d, p = 1)
+    sparsevar::fit_var(d, p = 1, penalty = "SCAD", method = "timeSlice")
+    irf <- sparsevar::impulse_response(f)
+    eb <- sparsevar::error_bands_irf(f, irf, m = 10, verbose = FALSE)
+    sparsevar::error_bands_irf(f, irf, resampling = "jackknife",
+                               verbose = FALSE)
+    sparsevar::test_granger(f, eb)
+    sparsevar::compute_forecasts(f, 2)
+    sparsevar::plot_var(f)
+  })
+})

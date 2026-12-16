@@ -26,3 +26,9 @@ A ggplot containing the plots passed as arguments
 Multiple plot function. ggplot objects can be passed in ..., or
 to plotlist (as a list of ggplot objects)
 }
+\section{Deprecated}{
+
+Exported only until sparsevar 1.2.0, after which it is internal. Calling
+it from outside the package warns.
+}
+

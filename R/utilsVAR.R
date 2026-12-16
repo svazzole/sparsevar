@@ -331,12 +331,13 @@ threshold_fit_args <- function(sample_data, p, v, thr) {
 # validation loop scored centered coefficients against raw levels, which made
 # lambda selection depend on where the series happened to sit.
 #
-# Note the timeSlice branch takes the mean over the window minus leaveOut, not
-# over the whole window, so no observation used for validation contributes to
-# the centering constant.
+# The centering constant is the mean of exactly the rows passed in. Callers
+# hand over the right window: the training window during time-slice
+# validation, the full sample for a final fit. A "timeSlice" branch here used
+# to drop the last leaveOut rows *again*, so a time-slice fit was centred on
+# the mean of 1..T-2l and its bootstrap refits on the mean of 1..T-10 (C3).
 standardization <- function(data, opt) {
   data <- as.matrix(data)
-  nr <- nrow(data)
   nc <- ncol(data)
 
   # NB: named do_scale, not scale, so it cannot shadow stats::scale for
@@ -346,14 +347,7 @@ standardization <- function(data, opt) {
   center <- ifelse(is.null(opt$center), TRUE, opt$center)
 
   if (center == TRUE) {
-    # [[ ]]: opt$method partially matches methodCov, and transform_data() is
-    # exported, so a direct call need not set method at all
-    if (identical(opt[["method"]], "timeSlice")) {
-      leave_out <- ifelse(is.null(opt$leaveOut), 10, opt$leaveOut)
-      m <- colMeans(data[1:(nr - leave_out), ])
-    } else {
-      m <- colMeans(data)
-    }
+    m <- colMeans(data)
   } else {
     m <- rep(0, nc)
   }
@@ -393,8 +387,12 @@ apply_standardization <- function(data, std) {
 #'   \item \code{sd}: the column standard deviations used for scaling; all
 #'     ones when \code{opt$scale} is \code{FALSE} (the default)
 #' }
+#' @section Deprecated:
+#' Exported only until sparsevar 1.2.0, after which it is internal. Calling
+#' it from outside the package warns.
 #' @export
 transform_data <- function(data, p, opt) {
+  deprecate_export("transform_data")
 
   # get the number of rows and columns
   nr <- nrow(data)
@@ -448,8 +446,12 @@ transform_data <- function(data, p, opt) {
 #' @param opt a list containing the options
 #'
 #' @return A \code{glmnet} object containing the fitted model.
+#' @section Deprecated:
+#' Exported only until sparsevar 1.2.0, after which it is internal. Calling
+#' it from outside the package warns. Use \code{fit_var(penalty = "ENET")} instead.
 #' @export
 var_enet <- function(data, p, lambdas, opt) {
+  deprecate_export("var_enet", "fit_var(penalty = \"ENET\")")
   # transform the dataset
   tr_dt <- transform_data(data, p, opt)
   # alpha must reach glmnet here: the time-slice ENET path and the IRF
@@ -473,9 +475,13 @@ var_enet <- function(data, p, lambdas, opt) {
 #' @param penalty a string "SCAD" or something else
 #'
 #' @return An \code{ncvreg} object containing the fitted model.
+#' @section Deprecated:
+#' Exported only until sparsevar 1.2.0, after which it is internal. Calling
+#' it from outside the package warns. Use \code{fit_var(penalty = "SCAD")} instead.
 #' @export
 
 var_scad <- function(data, p, lambdas, opt, penalty = "SCAD") {
+  deprecate_export("var_scad", "fit_var(penalty = \"SCAD\")")
   # transform the dataset
   tr_dt <- transform_data(data, p, opt)
 
@@ -502,8 +508,12 @@ var_scad <- function(data, p, lambdas, opt, penalty = "SCAD") {
 #' @param opt a list containing the options
 #'
 #' @return An \code{ncvreg} object containing the fitted model.
+#' @section Deprecated:
+#' Exported only until sparsevar 1.2.0, after which it is internal. Calling
+#' it from outside the package warns. Use \code{fit_var(penalty = "MCP")} instead.
 #' @export
 var_mcp <- function(data, p, lambdas, opt) {
+  deprecate_export("var_mcp", "fit_var(penalty = \"MCP\")")
   # transform the dataset
   tr_dt <- transform_data(data, p, opt)
   fit <- ncvreg::ncvreg(as.matrix(tr_dt$X), tr_dt$y,
@@ -603,8 +613,12 @@ companion_var <- function(v) {
 #'
 #' @return A matrix containing the bootstrapped time series with the same
 #'   dimensions as the original series.
+#' @section Deprecated:
+#' Exported only until sparsevar 1.2.0, after which it is internal. Calling
+#' it from outside the package warns.
 #' @export
 bootstrapped_var <- function(v) {
+  deprecate_export("bootstrapped_var")
 
   ## This function creates the bootstrapped time series
   if (!check_is_var(v)) {

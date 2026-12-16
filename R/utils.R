@@ -1,3 +1,20 @@
+# A1: these were exported in 1.0.x but are not part of the package's
+# interface: unused norm helpers, the low-level fitters fit_var() wraps, and
+# internal plumbing. They become internal in 1.2.0. Until then they warn, but
+# only when called from outside the package, so its own calls stay silent.
+deprecate_export <- function(name, alternative = NULL) {
+  caller <- topenv(parent.frame(2))
+  if (identical(caller, asNamespace("sparsevar"))) {
+    return(invisible(FALSE))
+  }
+  .Deprecated(msg = paste0(
+    "`", name, "()` is deprecated as an export and will be internal from ",
+    "sparsevar 1.2.0.",
+    if (!is.null(alternative)) paste0(" Use ", alternative, " instead.")
+  ))
+  invisible(TRUE)
+}
+
 #' @title L2 matrix norm
 #'
 #' @description Compute the L2 matrix norm of M
@@ -5,8 +22,12 @@
 #' @param m the matrix (real or complex valued)
 #'
 #' @return A numeric value representing the L2 matrix norm.
+#' @section Deprecated:
+#' Exported only until sparsevar 1.2.0, after which it is internal. Calling
+#' it from outside the package warns.
 #' @export
 l2norm <- function(m) {
+  deprecate_export("l2norm")
   sqrt(spectral_radius(t(m) %*% m))
 }
 
@@ -17,8 +38,12 @@ l2norm <- function(m) {
 #' @param m the matrix (real or complex valued)
 #'
 #' @return A numeric value representing the L1 matrix norm (maximum absolute column sum).
+#' @section Deprecated:
+#' Exported only until sparsevar 1.2.0, after which it is internal. Calling
+#' it from outside the package warns.
 #' @export
 l1norm <- function(m) {
+  deprecate_export("l1norm")
   max(colSums(Mod(m)))
 }
 
@@ -29,8 +54,12 @@ l1norm <- function(m) {
 #' @param m the matrix (real or complex valued)
 #'
 #' @return A numeric value representing the L-infinity matrix norm (maximum absolute row sum).
+#' @section Deprecated:
+#' Exported only until sparsevar 1.2.0, after which it is internal. Calling
+#' it from outside the package warns.
 #' @export
 l_infty_norm <- function(m) {
+  deprecate_export("l_infty_norm")
   max(rowSums(Mod(m)))
 }
 
@@ -41,8 +70,12 @@ l_infty_norm <- function(m) {
 #' @param m the matrix (real or complex valued)
 #'
 #' @return A numeric value representing the maximum absolute entry of the matrix.
+#' @section Deprecated:
+#' Exported only until sparsevar 1.2.0, after which it is internal. Calling
+#' it from outside the package warns.
 #' @export
 max_norm <- function(m) {
+  deprecate_export("max_norm")
   max(abs(m))
 }
 
@@ -67,8 +100,12 @@ frob_norm <- function(m) {
 #' @param m the matrix (real or complex valued)
 #'
 #' @return A numeric value representing the spectral radius (largest absolute eigenvalue).
+#' @section Deprecated:
+#' Exported only until sparsevar 1.2.0, after which it is internal. Calling
+#' it from outside the package warns. Use \code{max(Mod(eigen(m)$values))} instead.
 #' @export
 spectral_radius <- function(m) {
+  deprecate_export("spectral_radius", "max(Mod(eigen(m)$values))")
   e <- eigen(m)
   max_eig <- max(Mod(e$values))
   max_eig
@@ -81,8 +118,12 @@ spectral_radius <- function(m) {
 #' @param m the matrix (real or complex valued)
 #'
 #' @return A numeric value representing the spectral norm (largest singular value).
+#' @section Deprecated:
+#' Exported only until sparsevar 1.2.0, after which it is internal. Calling
+#' it from outside the package warns.
 #' @export
 spectral_norm <- function(m) {
+  deprecate_export("spectral_norm")
   sqrt(spectral_radius(t(m) %*% m))
 }
 
@@ -170,8 +211,12 @@ true_positive_rate <- function(reference_m, a) {
 #'
 #' @return A logical value: \code{TRUE} if the input is a var or varx object,
 #'   \code{FALSE} otherwise.
+#' @section Deprecated:
+#' Exported only until sparsevar 1.2.0, after which it is internal. Calling
+#' it from outside the package warns. Use \code{inherits(x, "var")} instead.
 #' @export
 check_is_var <- function(v) {
+  deprecate_export("check_is_var", "inherits(x, \"var\")")
   inherits(v, c("var", "varx"))
 }
 

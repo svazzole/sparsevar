@@ -98,7 +98,9 @@ test_that("T3b: var_enet() fits at the alpha it is given", {
   # take alpha only for its lambda grid and then fit the lasso regardless
   d <- irf_data()
   f <- sparsevar::fit_var(d, p = 1, method = "timeSlice", alpha = 0.5)
-  tr <- sparsevar:::transform_data(d, 1, list(method = "timeSlice"))
+  tr <- without_deprecation(
+    sparsevar::transform_data(d, 1, list(method = "timeSlice"))
+  )
   refit <- function(alpha) {
     g <- glmnet::glmnet(tr$X, tr$y, alpha = alpha, lambda = f$lambda)
     matrix(as.numeric(stats::coef(g))[-1], 5, 5, byrow = TRUE)

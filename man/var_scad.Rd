@@ -23,3 +23,9 @@ An \code{ncvreg} object containing the fitted model.
 \description{
 Estimate VAR using SCAD penalty
 }
+\section{Deprecated}{
+
+Exported only until sparsevar 1.2.0, after which it is internal. Calling
+it from outside the package warns. Use \code{fit_var(penalty = "SCAD")} instead.
+}
+

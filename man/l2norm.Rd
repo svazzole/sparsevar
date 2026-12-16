@@ -15,3 +15,9 @@ A numeric value representing the L2 matrix norm.
 \description{
 Compute the L2 matrix norm of M
 }
+\section{Deprecated}{
+
+Exported only until sparsevar 1.2.0, after which it is internal. Calling
+it from outside the package warns.
+}
+

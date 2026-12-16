@@ -143,8 +143,12 @@ plot_vecm <- function(v) {
 #' Taken from R Cookbook
 #'
 #' @return A ggplot containing the plots passed as arguments
+#' @section Deprecated:
+#' Exported only until sparsevar 1.2.0, after which it is internal. Calling
+#' it from outside the package warns.
 #' @export
 multiplot <- function(..., plotlist = NULL, cols = 1, layout = NULL) {
+  deprecate_export("multiplot")
   # Make a list from the ... arguments and plotlist
   plots <- c(list(...), plotlist)
 

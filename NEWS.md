@@ -44,6 +44,25 @@
   1.1.0) keep the old default of no thresholding. Pass `threshold = FALSE` for
   the previous behaviour on a thresholded fit.
 
+## Deprecated
+
+- Fourteen exports that are not part of the package's interface are
+  deprecated and will become internal in 1.2.0. Calling one from outside the
+  package now warns; the package's own calls do not.
+  - Matrix-norm helpers nothing in the package's documented workflow uses:
+    `l1norm()`, `l2norm()`, `l_infty_norm()`, `max_norm()`,
+    `spectral_norm()`, `spectral_radius()`.
+  - The low-level fitters that `fit_var()` wraps at a fixed lambda:
+    `var_enet()`, `var_scad()`, `var_mcp()`. Use `fit_var()`.
+  - Internal plumbing: `transform_data()`, `bootstrapped_var()`,
+    `check_impulse_zero()`, `check_is_var()` (use `inherits(x, "var")`) and
+    `multiplot()`.
+
+  `frob_norm()`, `accuracy()`, `true_positive_rate()` and
+  `true_negative_rate()` stay exported: they are how simulation studies score
+  a recovered structure. `companion_var()` stays exported for stability
+  checks.
+
 ## New features
 
 - `threshold_type = "theory"`, a per-coefficient cutoff
@@ -127,6 +146,19 @@
   which always call `ncvreg` with `alpha = 1`; and `lambda` or `lambdas_list`
   with SCAD, MCP or `method = "timeSlice"`, which build their own grid and take
   its minimum. Results are unchanged.
+- Time-slice fits (`method = "timeSlice"`) now report everything on the full
+  sample the model is fitted on. Before, `$series`, `$residuals` and `$sigma`
+  came from the training window, which stops `leaveOut` observations short,
+  and `$mu` from a window shorter still, because the last `leaveOut` rows were
+  dropped twice. As a result `compute_forecasts()` on a time-slice fit
+  started from observation `T - leaveOut` rather than the last one, and
+  forecast periods that had already been observed. On a 5-series example
+  with `leaveOut = 10` the one-step forecast was off by up to 1.8. The
+  `"theory"` threshold also took `sigma_i` and `s_j` from the shorter
+  window. Fits are now centred on the full-sample mean, as cv fits always
+  were. This shifts time-slice coefficients slightly: by at most 0.001 on 12
+  simulated fits, with no change of support. Bootstrap refits of a
+  time-slice fit are centred the same way.
 - `fit_vecm(method = "cv")$mseSD` was always `NULL`: `fit_vecm()` read the
   time-slice spelling of the field. It now carries `mse_sd` on both paths.
 - `error_bands_irf(resampling = "jackknife", mode = "slow")` silently ran the

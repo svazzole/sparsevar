@@ -15,3 +15,9 @@ A numeric value representing the L-infinity matrix norm (maximum absolute row su
 \description{
 Compute the L-infinity matrix norm of m
 }
+\section{Deprecated}{
+
+Exported only until sparsevar 1.2.0, after which it is internal. Calling
+it from outside the package warns.
+}
+

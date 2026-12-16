@@ -27,3 +27,9 @@ A list containing:
 \description{
 Transform the input data
 }
+\section{Deprecated}{
+
+Exported only until sparsevar 1.2.0, after which it is internal. Calling
+it from outside the package warns.
+}
+

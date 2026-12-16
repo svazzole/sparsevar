@@ -17,3 +17,9 @@ are 0.
 A function to find which entries of the impulse
 response function are zero.
 }
+\section{Deprecated}{
+
+Exported only until sparsevar 1.2.0, after which it is internal. Calling
+it from outside the package warns.
+}
+

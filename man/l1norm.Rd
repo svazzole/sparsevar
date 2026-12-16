@@ -15,3 +15,9 @@ A numeric value representing the L1 matrix norm (maximum absolute column sum).
 \description{
 Compute the L1 matrix norm of m
 }
+\section{Deprecated}{
+
+Exported only until sparsevar 1.2.0, after which it is internal. Calling
+it from outside the package warns.
+}
+

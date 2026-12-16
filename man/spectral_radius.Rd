@@ -15,3 +15,9 @@ A numeric value representing the spectral radius (largest absolute eigenvalue).
 \description{
 Compute the spectral radius of m
 }
+\section{Deprecated}{
+
+Exported only until sparsevar 1.2.0, after which it is internal. Calling
+it from outside the package warns. Use \code{max(Mod(eigen(m)$values))} instead.
+}
+

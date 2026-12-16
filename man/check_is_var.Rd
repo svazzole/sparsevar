@@ -16,3 +16,9 @@ A logical value: \code{TRUE} if the input is a var or varx object,
 \description{
 Check if the input is a var object
 }
+\section{Deprecated}{
+
+Exported only until sparsevar 1.2.0, after which it is internal. Calling
+it from outside the package warns. Use \code{inherits(x, "var")} instead.
+}
+

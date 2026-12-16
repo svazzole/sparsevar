@@ -16,3 +16,9 @@ A matrix containing the bootstrapped time series with the same
 \description{
 Build the bootstrapped series from the original var
 }
+\section{Deprecated}{
+
+Exported only until sparsevar 1.2.0, after which it is internal. Calling
+it from outside the package warns.
+}
+

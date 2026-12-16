@@ -236,6 +236,10 @@ test_that("C6: lambda and lambdas_list warn where they are not read", {
 
 test_that("transform_data() works when called without `method`", {
   d <- c6_data()
-  expect_no_error(sparsevar::transform_data(d, 1, list()))
-  expect_no_error(sparsevar::transform_data(d, 1, list(methodCov = "x")))
+  expect_no_error(without_deprecation(
+    sparsevar::transform_data(d, 1, list())
+  ))
+  expect_no_error(without_deprecation(
+    sparsevar::transform_data(d, 1, list(methodCov = "x"))
+  ))
 })

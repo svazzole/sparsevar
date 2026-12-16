@@ -31,6 +31,8 @@ create_sparse_matrix <- function(
   ...
 ) {
   opt <- list(...)
+  validate_options(opt, c("mu_mat", "sd_mat"),
+                   names(formals(create_sparse_matrix)))
   mu <- ifelse(!is.null(opt$mu_mat), opt$mu_mat, 0)
   sd <- ifelse(!is.null(opt$sd_mat), opt$sd_mat, 1)
   check_nonempty_density(sparsity, n)

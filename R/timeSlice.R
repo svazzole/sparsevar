@@ -87,7 +87,7 @@ time_slice_var_enet <- function(data, p, opt) {
 
   output$lambda <- final_res[ix, 1]
   output$mse <- final_res[ix, 2]
-  output$mseSD <- final_res[ix, 3]
+  output$mse_sd <- final_res[ix, 3]
   output$time <- elapsed
   output$series <- tr_dt$series
   output$residuals <- res
@@ -207,7 +207,7 @@ time_slice_var_scad <- function(data, p, opt, penalty) {
 
   output$lambda <- final_res[ix, 1]
   output$mse <- final_res[ix, 2]
-  output$mseSD <- final_res[ix, 3]
+  output$mse_sd <- final_res[ix, 3]
   output$time <- elapsed
   output$series <- tr_dt$series
   output$residuals <- res

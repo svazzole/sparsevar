@@ -8,9 +8,9 @@
 #'                     mu, method, covariance, ...)
 #'
 #' @param n dimension of the time series.
-#' @param k TODO
+#' @param k number of exogenous series.
 #' @param p number of lags of the VAR model.
-#' @param m TODO
+#' @param m number of lags of the exogenous series.
 #' @param nobs number of observations to be generated.
 #' @param rho base value for the covariance matrix.
 #' @param sparsity_a1 density (in percentage) of the number of nonzero elements
@@ -26,8 +26,10 @@
 #' Possible values: \code{"toeplitz"}, \code{"block1"}, \code{"block2"} or
 #' simply \code{"diagonal"}.
 #' @param ... the options for the simulation. These are:
-#' \code{muMat}: the mean of the entries of the VAR matrices;
-#' \code{sdMat}: the sd of the entries of the matrices;
+#' \code{mu_mat}: the mean of the entries of the VAR matrices (default 0);
+#' \code{sd_mat}: the sd of the entries of the matrices (default 1);
+#' \code{SNR}: a signal-to-noise ratio, which rescales the error covariance;
+#' Any other name is an error.
 #'
 #' @return A a list of NxN matrices ordered by lag
 #' @return data a list with two elements: \code{series} the multivariate time
@@ -40,7 +42,8 @@ simulate_varx <- function(n = 40, k = 10, p = 1, m = 1, nobs = 250, rho = 0.5,
                           sparsity_a3 = 0.5, mu = 0, method = "normal",
                           covariance = "Toeplitz", ...) {
   opt <- list(...)
-  # Opt has fixedMat as element: fixedMat <- opt$fixedMat
+  validate_options(opt, c("SNR", "mu_mat", "sd_mat"),
+                   names(formals(simulate_varx)))
   snr <- opt$SNR
 
   # Checked up front so the error names the block's own argument; an empty
@@ -76,12 +79,14 @@ simulate_varx <- function(n = 40, k = 10, p = 1, m = 1, nobs = 250, rho = 0.5,
     for (i in 1:s) {
       out$A3[[i]] <- create_sparse_matrix(sparsity = sparsity_a3, n = k,
                                           method = method, stationary = TRUE,
-                                          p = 1, ...)
+                                          p = 1,
+                                          mu_mat = opt$mu_mat, sd_mat = opt$sd_mat)
       l <- max(Mod(eigen(out$A3[[i]])$values))
       while ((l > 1) || (l == 0)) {
         out$A3[[i]] <- create_sparse_matrix(sparsity = sparsity_a3, n = k,
                                             method = method, stationary = TRUE,
-                                            p = 1, ...)
+                                            p = 1,
+                                            mu_mat = opt$mu_mat, sd_mat = opt$sd_mat)
         l <- max(Mod(eigen(out$A3[[i]])$values))
       }
     }
@@ -95,12 +100,14 @@ simulate_varx <- function(n = 40, k = 10, p = 1, m = 1, nobs = 250, rho = 0.5,
     for (i in 1:p) {
       out$A1[[i]] <- create_sparse_matrix(sparsity = sparsity_a1, n = n,
                                           method = method, stationary = TRUE,
-                                          p = p, ...)
+                                          p = p,
+                                          mu_mat = opt$mu_mat, sd_mat = opt$sd_mat)
       l <- max(Mod(eigen(out$A1[[i]])$values))
       while ((l > 1) || (l == 0)) {
         out$A1[[i]] <- create_sparse_matrix(sparsity = sparsity_a1, n = n,
                                             method = method, stationary = TRUE,
-                                            p = p, ...)
+                                            p = p,
+                                            mu_mat = opt$mu_mat, sd_mat = opt$sd_mat)
         l <- max(Mod(eigen(out$A1[[i]])$values))
       }
     }
@@ -115,7 +122,8 @@ simulate_varx <- function(n = 40, k = 10, p = 1, m = 1, nobs = 250, rho = 0.5,
       r <- max(k, n)
       tmp <- create_sparse_matrix(sparsity = sparsity_a2, n = r,
                                   method = method, stationary = TRUE,
-                                  p = p, ...)
+                                  p = p,
+                                  mu_mat = opt$mu_mat, sd_mat = opt$sd_mat)
       out$A2[[i]] <- tmp[1:n, 1:k]
     }
     if (m < p_x) {

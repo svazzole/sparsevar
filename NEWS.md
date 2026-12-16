@@ -20,6 +20,16 @@
   when the default is used; it will be removed in 1.2.0. Set
   `threshold_type = "soft"` for the previous behaviour.
 
+- `simulate_var()`, `simulate_varx()`, `create_sparse_matrix()` and
+  `decompose_pi()` now reject unrecognised names in `...`, as `fit_var()`
+  already does, suggesting the nearest option or argument. A misspelled
+  argument used to be silently discarded: `simulate_var(N = 4)` simulated the
+  default 100 series. `decompose_pi()` reads no options at all, so anything
+  passed through its `...` is an error.
+- The standard deviation of the validation error is `mse_sd` on every fit.
+  Time-slice fits (`method = "timeSlice"`) and `fit_vecm()` called it
+  `mseSD`, while cross-validated fits called it `mse_sd`. Code reading
+  `$mseSD` must now read `$mse_sd`.
 - `error_bands_irf(resampling = "bootstrapOLS")` has been removed. It was
   never documented and failed with an error on every call; it now stops at
   once saying it was removed. `resampling` must be `"bootstrap"` or
@@ -117,6 +127,18 @@
   which always call `ncvreg` with `alpha = 1`; and `lambda` or `lambdas_list`
   with SCAD, MCP or `method = "timeSlice"`, which build their own grid and take
   its minimum. Results are unchanged.
+- `fit_vecm(method = "cv")$mseSD` was always `NULL`: `fit_vecm()` read the
+  time-slice spelling of the field. It now carries `mse_sd` on both paths.
+- `error_bands_irf(resampling = "jackknife", mode = "slow")` silently ran the
+  fast jackknife: `jackknife()` reset `mode` to `"fast"` whatever was passed.
+  The slow jackknife, which re-selects lambda on every draw, can now be
+  selected. `mode` must be `"fast"` or `"slow"`. Any other value used to run
+  the slow bootstrap without a word.
+- `?simulate_var` and `?simulate_varx` documented the options `muMat` and
+  `sdMat`, but the code reads `mu_mat` and `sd_mat`, so the documented
+  spelling did nothing. The documentation now gives `mu_mat`, `sd_mat`, `SNR`
+  and, for `simulate_var()`, `fixedMat`; `muMat` is now an error suggesting
+  `mu_mat`.
 - `transform_data()`, which is exported, failed when called without a
   `method` option, and read `methodCov` in its place if that was given.
 - `method = "timeSlice"` selected its penalty parameter by scoring candidate

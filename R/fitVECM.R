@@ -21,6 +21,7 @@
 #' estimated matrices of the process
 #' @return fit the results of the penalized LS estimation
 #' @return mse the mean square error of the cross validation
+#' @return mse_sd its standard deviation (named \code{mseSD} before 1.1.0)
 #' @return time elapsed time for the estimation
 #'
 #' @export
@@ -73,7 +74,7 @@ fit_vecm <- function(
   output$A <- results_var$A
   output$fit <- results_var$fit
   output$mse <- results_var$mse
-  output$mseSD <- results_var$mseSD
+  output$mse_sd <- results_var$mse_sd
   output$time <- results_var$time
   output$residuals <- results_var$residuals
   output$lambda <- results_var$lambda
@@ -111,27 +112,29 @@ matrix_sum <- function(m, ix = 1) {
 
 #' @title Decompose Pi VECM matrix
 #'
-#' @description A function to estimate a (possibly big) multivariate
-#' VECM time series using penalized least squares methods, such as
-#' ENET, SCAD or MC+.
+#' @description Decompose the error-correction matrix \code{Pi} of a fitted
+#' VECM as \code{alpha \%*\% t(beta)} with a given cointegration rank. Below
+#' full rank this is an approximation of \code{Pi}, not an exact factorisation.
 #'
 #' @usage decompose_pi(vecm, rk, ...)
 #'
-#' @param vecm the VECM object
-#' @param rk rank
-#' @param ... options for the function (TODO: specify)
+#' @param vecm the VECM object, as returned by \code{fit_vecm()}
+#' @param rk the cointegration rank
+#' @param ... unused. \code{decompose_pi()} takes no further options, and
+#' passing any is an error.
 #'
-#' @return alpha
-#' @return beta
+#' @return \code{alpha} the loading matrix
+#' @return \code{beta} the cointegrating vectors, normalised so that their
+#' first \code{rk} rows are the identity
 #'
 #' @export
 decompose_pi <- function(vecm, rk, ...) {
+  # `...` is kept so existing calls still parse, but nothing reads it: any
+  # option given here was silently discarded before
+  validate_options(list(...), character(0), names(formals(decompose_pi)))
   if (!inherits(vecm, "vecm")) {
     stop("The input is not a vecm object.")
   }
-
-  # Different covariance methods?
-  # probably in opt <- list(...)
 
   nc <- ncol(vecm$Pi)
   pi_mat <- vecm$Pi

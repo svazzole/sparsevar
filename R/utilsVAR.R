@@ -19,35 +19,31 @@ known_fit_options <- c(
   "method"
 )
 
-# Reject unknown options, suggesting the nearest known name. Called once per
-# entry point, before anything is fitted.
-validate_fit_options <- function(opt) {
+# Reject unknown options passed through `...`, suggesting the nearest known
+# name. `known` is what the function reads from `...`; `formal_names` are its
+# named arguments, offered as suggestions only, because a misspelled formal
+# lands in `...` too: simulate_var(N = 4) silently simulated the default 100
+# series. Called once per entry point, before any work is done.
+validate_options <- function(opt, known, formal_names = character(0)) {
   nms <- names(opt)
-  if (is.null(nms) && length(opt) > 0) {
-    stop("All options passed through `...` must be named.", call. = FALSE)
-  }
-  if (any(nms == "")) {
+  if (length(opt) > 0 && (is.null(nms) || any(nms == ""))) {
     stop("All options passed through `...` must be named.", call. = FALSE)
   }
 
-  # `horizon` has been documented since 0.0.7 but never read: the time-slice
-  # loop is hard-coded to look one step ahead. Accepting any value would keep
-  # promising something that does not happen.
-  if (!is.null(opt$horizon) && !isTRUE(all.equal(opt$horizon, 1))) {
-    stop("`horizon` is fixed at 1 in this version; got ", opt$horizon, ".",
-         call. = FALSE)
-  }
-
-  unknown <- setdiff(nms, known_fit_options)
+  unknown <- setdiff(nms, known)
   if (length(unknown) == 0) {
     return(invisible(TRUE))
   }
 
+  candidates <- unique(c(known, setdiff(formal_names, "...")))
   msgs <- vapply(unknown, function(u) {
-    d <- utils::adist(u, known_fit_options, ignore.case = TRUE)[1, ]
-    near <- known_fit_options[d == min(d)][1]
+    if (length(candidates) == 0) {
+      return(paste0("unknown option \"", u, "\""))
+    }
+    d <- utils::adist(u, candidates, ignore.case = TRUE)[1, ]
+    near <- candidates[d == min(d)][1]
     # only suggest when it is plausibly a typo rather than a different word
-    if (min(d) <= max(3, ceiling(nchar(u) / 3))) {
+    if (min(d) <= max(3, ceiling(nchar(u) / 3)) && min(d) < nchar(u)) {
       paste0("unknown option \"", u, "\" - did you mean \"", near, "\"?")
     } else {
       paste0("unknown option \"", u, "\"")
@@ -55,6 +51,17 @@ validate_fit_options <- function(opt) {
   }, character(1))
 
   stop(paste(msgs, collapse = "\n  "), call. = FALSE)
+}
+
+validate_fit_options <- function(opt) {
+  # `horizon` has been documented since 0.0.7 but never read: the time-slice
+  # loop is hard-coded to look one step ahead. Accepting any value would keep
+  # promising something that does not happen.
+  if (!is.null(opt[["horizon"]]) && !isTRUE(all.equal(opt[["horizon"]], 1))) {
+    stop("`horizon` is fixed at 1 in this version; got ", opt[["horizon"]],
+         ".", call. = FALSE)
+  }
+  validate_options(opt, known_fit_options)
 }
 
 # Options that only some fit paths read. Each was accepted everywhere and
@@ -233,10 +240,12 @@ known_irf_options <- c(
 )
 
 validate_irf_options <- function(opt) {
-  bad <- setdiff(names(opt), known_irf_options)
-  if (length(bad) > 0) {
-    stop(paste0("unknown option \"", bad, "\"", collapse = "\n  "),
-         call. = FALSE)
+  validate_options(opt, known_irf_options)
+  # "slow" refits with a fresh lambda per draw. Anything else used to fall
+  # through to the "slow" branch silently.
+  mode <- opt[["mode"]]
+  if (!is.null(mode) && !(length(mode) == 1 && mode %in% c("fast", "slow"))) {
+    stop("`mode` must be \"fast\" or \"slow\".", call. = FALSE)
   }
   invisible(TRUE)
 }

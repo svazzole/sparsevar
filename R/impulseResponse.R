@@ -263,10 +263,10 @@ jackknife <- function(v, irf, mode = "fast", alpha, ...) {
 
   opt <- list(...)
   verbose <- ifelse(!is.null(opt$verbose), opt$verbose, TRUE)
-  mode <- ifelse(!is.null(opt$mode), opt$mode, "fast")
-  # The legacy `thresholdType` spelling is no longer accepted: it has been dead
-  # in the fit path since v1.0.0 and was never documented, so honouring it here
-  # only taught a spelling that silently does nothing everywhere else.
+  # `mode` is a formal here, so a caller's mode = "slow" binds to it and never
+  # reaches `...`. This function used to re-read it from `...` anyway, find
+  # NULL, and reset it to "fast": the slow jackknife was unreachable (C2e).
+  # error_bands_irf() has already validated it.
   validate_irf_options(opt)
   # unset threshold options come from the fit, so the refits match it
   thr <- resolve_threshold(inherit_threshold_opts(opt, v))

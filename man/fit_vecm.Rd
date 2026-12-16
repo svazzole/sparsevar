@@ -32,6 +32,8 @@ fit the results of the penalized LS estimation
 
 mse the mean square error of the cross validation
 
+mse_sd its standard deviation (named \code{mseSD} before 1.1.0)
+
 time elapsed time for the estimation
 }
 \description{

@@ -32,8 +32,12 @@ Possible values: \code{"Toeplitz"}, \code{"block1"}, \code{"block2"},
 (default \code{covariance = "Toeplitz"}).}
 
 \item{...}{the options for the simulation. These are:
-\code{muMat}: the mean of the entries of the VAR matrices;
-\code{sdMat}: the sd of the entries of the matrices;}
+\code{mu_mat}: the mean of the entries of the VAR matrices (default 0);
+\code{sd_mat}: the sd of the entries of the matrices (default 1);
+\code{SNR}: a signal-to-noise ratio, which rescales the error covariance;
+\code{fixedMat}: a list of \code{p} matrices to use as the VAR
+coefficients instead of drawing them at random.
+Any other name is an error.}
 }
 \value{
 A a list of NxN matrices ordered by lag

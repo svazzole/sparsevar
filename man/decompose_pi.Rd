@@ -7,19 +7,21 @@
 decompose_pi(vecm, rk, ...)
 }
 \arguments{
-\item{vecm}{the VECM object}
+\item{vecm}{the VECM object, as returned by \code{fit_vecm()}}
 
-\item{rk}{rank}
+\item{rk}{the cointegration rank}
 
-\item{...}{options for the function (TODO: specify)}
+\item{...}{unused. \code{decompose_pi()} takes no further options, and
+passing any is an error.}
 }
 \value{
-alpha
+\code{alpha} the loading matrix
 
-beta
+\code{beta} the cointegrating vectors, normalised so that their
+first \code{rk} rows are the identity
 }
 \description{
-A function to estimate a (possibly big) multivariate
-VECM time series using penalized least squares methods, such as
-ENET, SCAD or MC+.
+Decompose the error-correction matrix \code{Pi} of a fitted
+VECM as \code{alpha \%*\% t(beta)} with a given cointegration rank. Below
+full rank this is an approximation of \code{Pi}, not an exact factorisation.
 }

@@ -11,11 +11,11 @@ simulate_varx(n, k, p, m, nobs, rho,
 \arguments{
 \item{n}{dimension of the time series.}
 
-\item{k}{TODO}
+\item{k}{number of exogenous series.}
 
 \item{p}{number of lags of the VAR model.}
 
-\item{m}{TODO}
+\item{m}{number of lags of the exogenous series.}
 
 \item{nobs}{number of observations to be generated.}
 
@@ -40,8 +40,10 @@ Possible values: \code{"toeplitz"}, \code{"block1"}, \code{"block2"} or
 simply \code{"diagonal"}.}
 
 \item{...}{the options for the simulation. These are:
-\code{muMat}: the mean of the entries of the VAR matrices;
-\code{sdMat}: the sd of the entries of the matrices;}
+\code{mu_mat}: the mean of the entries of the VAR matrices (default 0);
+\code{sd_mat}: the sd of the entries of the matrices (default 1);
+\code{SNR}: a signal-to-noise ratio, which rescales the error covariance;
+Any other name is an error.}
 }
 \value{
 A a list of NxN matrices ordered by lag

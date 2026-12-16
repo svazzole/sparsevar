@@ -22,8 +22,12 @@
 #' \code{"Wishart"} or simply \code{"diagonal"}
 #' (default \code{covariance = "Toeplitz"}).
 #' @param ... the options for the simulation. These are:
-#' \code{muMat}: the mean of the entries of the VAR matrices;
-#' \code{sdMat}: the sd of the entries of the matrices;
+#' \code{mu_mat}: the mean of the entries of the VAR matrices (default 0);
+#' \code{sd_mat}: the sd of the entries of the matrices (default 1);
+#' \code{SNR}: a signal-to-noise ratio, which rescales the error covariance;
+#' \code{fixedMat}: a list of \code{p} matrices to use as the VAR
+#' coefficients instead of drawing them at random.
+#' Any other name is an error.
 #'
 #' @return A a list of NxN matrices ordered by lag
 #' @return data a list with two elements: \code{series} the multivariate
@@ -36,6 +40,11 @@ simulate_var <- function(n = 100, p = 1, nobs = 250,
                          mu = 0, method = "normal",
                          covariance = "Toeplitz", ...) {
   opt <- list(...)
+  # Options this function reads from `...`. A misspelled *argument* lands in
+  # `...` as well, which is why simulate_var(N = 4) used to simulate the
+  # default 100 series without a word.
+  validate_options(opt, c("fixedMat", "SNR", "mu_mat", "sd_mat"),
+                   names(formals(simulate_var)))
 
   checkmate::assert_count(n, positive = TRUE)
   checkmate::assert_count(p, positive = TRUE)
@@ -71,12 +80,14 @@ simulate_var <- function(n = 100, p = 1, nobs = 250,
       for (i in 1:p) {
         out$A[[i]] <- create_sparse_matrix(sparsity = sparsity, n = n,
                                            method = method, stationary = TRUE,
-                                           p = p, ...)
+                                           p = p,
+                                           mu_mat = opt$mu_mat, sd_mat = opt$sd_mat)
         l <- max(Mod(eigen(out$A[[i]])$values))
         while ((l > 1) || (l == 0)) {
           out$A[[i]] <- create_sparse_matrix(sparsity = sparsity, n = n,
                                              method = method, stationary = TRUE,
-                                             p = p, ...)
+                                             p = p,
+                                             mu_mat = opt$mu_mat, sd_mat = opt$sd_mat)
           l <- max(Mod(eigen(out$A[[i]])$values))
         }
       }

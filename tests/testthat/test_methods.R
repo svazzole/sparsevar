@@ -108,10 +108,9 @@ test_that("21.2: print.varx separates endogenous from exogenous", {
                                  sparsity_a1 = 0.3)
   f <- sparsevar::fit_varx(sx$series, p = 1, xt_matrix = sx$Xt, m = 1)
 
-  # fit_varx() tags its result "var", not "varx" -- see the structural
-  # delegation in print.var(). This test pins that a fitted VARX still prints
-  # as a VARX, so the workaround cannot be removed without noticing.
-  expect_identical(class(f), "var")
+  # C2a: a fitted VARX is c("varx", "var"), so it dispatches to print.varx()
+  # directly and still inherits the var methods
+  expect_identical(class(f), c("varx", "var"))
 
   out <- capture.output(print(f))
 

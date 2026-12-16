@@ -15,7 +15,10 @@
 an object of class `summary.var`, a list with elements `p`,
   `n_series`, `n_obs`, `penalty`, `method`, `lambda`, `alpha`,
   `threshold`, `threshold_type`, `threshold_const`, `mse`, `density`
-  (one row per lag) and `residual_sd` (one entry per equation). The
+  (one row per lag) and `residual_sd` (one entry per equation). For a
+  VARX fit, `n_series`, `density` and `residual_sd` describe the
+  endogenous block `$newA`, and two more elements are added:
+  `n_exogenous` and `density_exogenous` (one row per lag of `$B`). The
   settings fields are copied from the fit (see [fit_var()]) and are `NULL`
   for objects that do not record them.
 }

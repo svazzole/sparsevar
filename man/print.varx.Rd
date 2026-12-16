@@ -7,7 +7,8 @@
 \method{print}{varx}(x, digits = 4, ...)
 }
 \arguments{
-\item{x}{an object of class `varx`, as returned by [fit_varx()].}
+\item{x}{an object of class `varx`, as returned by [fit_varx()] or
+[simulate_varx()].}
 
 \item{digits}{number of significant digits used for `lambda` and the MSE.}
 

@@ -28,7 +28,8 @@
 #' \code{ncores}: if \code{parallel} is \code{TRUE}, specify the number
 #' of cores to use for parallel evaluation. Options for ENET estimation:
 #' \code{alpha}: the value of alpha to use in elastic net
-#' (0 is Ridge regression, 1 is LASSO (default));
+#' (0 is Ridge regression, 1 is LASSO (default)); ignored, with a warning,
+#' for SCAD and MCP;
 #' \code{type.measure}: the measure to use for error evaluation
 #' (\code{"mse"} or \code{"mae"});
 #' \code{nlambda}: the number of lambdas to use in the cross
@@ -127,6 +128,7 @@ fit_var <- function(data, p = 1, penalty = "ENET", method = "cv", ...) {
 
   opt <- list(...)
   validate_fit_options(opt)
+  warn_ignored_alpha(opt, penalty)
 
   # convert data to matrix
   if (!is.matrix(data)) {

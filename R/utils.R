@@ -174,3 +174,35 @@ true_positive_rate <- function(reference_m, a) {
 check_is_var <- function(v) {
   inherits(v, c("var", "varx"))
 }
+
+# A fitted VARX keeps the joint (n + k)-series regression in $A and $sigma, but
+# only the endogenous block describes the system's dynamics: the exogenous
+# inputs are conditioned on, not shocked. Reading $A directly treated each
+# input as one more endogenous series and returned (n + k)-dimensional IRFs.
+# Detected by structure rather than class, so VARX fits made before the class
+# was set are handled too. A simulated VARX has neither field.
+is_varx_fit <- function(v) {
+  !is.null(v$newA) && !is.null(v$B)
+}
+
+endogenous_a <- function(v) {
+  if (is_varx_fit(v)) v$newA else v$A
+}
+
+endogenous_sigma <- function(v) {
+  if (!is_varx_fit(v)) {
+    return(v$sigma)
+  }
+  n <- nrow(v$newA[[1]])
+  v$sigma[seq_len(n), seq_len(n), drop = FALSE]
+}
+
+# Resampling a VARX refits the joint system, whose IRFs do not line up with
+# the endogenous ones impulse_response() now returns. Refuse rather than
+# return bands for a different object.
+stop_if_varx_fit <- function(v, what) {
+  if (is_varx_fit(v)) {
+    stop(what, " is not yet supported for VARX fits.", call. = FALSE)
+  }
+  invisible(TRUE)
+}

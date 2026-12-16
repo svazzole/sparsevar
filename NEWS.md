@@ -78,6 +78,27 @@
   scheme other than `"bootstrap"`. Jackknife perturbations are much smaller
   than sampling variability, so the studentized statistic was inflated and the
   test over-rejected.
+- VARX fits were silently wrong downstream. `fit_varx()` returned class
+  `"var"`, so `impulse_response()`, `companion_var()` and `summary()` read
+  `$A`, which for a VARX is the joint regression over the endogenous series
+  *and* the exogenous inputs: each input was treated as one more endogenous
+  shock, and a fit with 4 series and 1 input returned 5 x 5 impulse responses.
+  `fit_varx()` now returns class `c("varx", "var")`, and those three functions
+  use the endogenous block `$newA` and the endogenous block of `$sigma`.
+  `error_bands_irf()` and `test_granger()` now stop on a VARX fit instead of
+  resampling the joint system; they are not yet supported for VARX.
+- `fit_varx()` failed on any data with column names ("length of 'dimnames'
+  [2] not equal to array extent"). `$newA`, `$B` and `$A` now each carry the
+  names of their own rows and columns; unnamed inputs are called `x1`, `x2`,
+  and so on.
+- `fit_varx()` with a single exogenous input returned each `$B[[i]]` as a bare
+  vector rather than an `n x 1` matrix.
+- `print()` on a `simulate_varx()` result showed `Sparse VARX(0)` and `NULL`
+  dimensions. It now reports the simulated blocks.
+- `fit_var()` and `fit_varx()` accepted `alpha` with `penalty = "SCAD"` or
+  `"MCP"` and silently ignored it: those paths always call `ncvreg` with
+  `alpha = 1`. They now warn that `alpha` applies only to `"ENET"`. Results
+  are unchanged.
 - `error_bands_irf(resampling = "bootstrapOLS")` labelled its output
   `"jackknife"`. It now reports `"bootstrapOLS"`.
 - `method = "timeSlice"` selected its penalty parameter by scoring candidate

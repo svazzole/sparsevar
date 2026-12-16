@@ -57,6 +57,17 @@ validate_fit_options <- function(opt) {
   stop(paste(msgs, collapse = "\n  "), call. = FALSE)
 }
 
+# `alpha` is a known option because the ENET paths read it, but every ncvreg
+# call is made with alpha = 1, so on SCAD/MCP it was accepted and silently did
+# nothing. Warn, as resolve_threshold() does for a threshold_const it ignores.
+warn_ignored_alpha <- function(opt, penalty) {
+  if (!is.null(opt$alpha) && penalty != "ENET") {
+    warning("`alpha` applies only to penalty = \"ENET\"; ignoring it for ",
+            penalty, ".", call. = FALSE)
+  }
+  invisible(TRUE)
+}
+
 # Resolve the three-way `threshold` argument together with `threshold_type` and
 # `threshold_const`, once, so the five call sites share one interpretation.
 #
@@ -505,7 +516,8 @@ companion_var <- function(v) {
   if (!check_is_var(v)) {
     stop("Expected var object, got ", class(v))
   }
-  a <- v$A
+  # for a VARX, the endogenous block: the inputs are not part of the state
+  a <- endogenous_a(v)
   nc <- ncol(a[[1]])
   p <- length(a)
   if (p > 1) {
@@ -603,6 +615,7 @@ bootstrapped_var <- function(v) {
 #'   \eqn{(i, j)} \code{TRUE} when \eqn{j} Granger-causes \eqn{i}.
 #' @export
 test_granger <- function(v, eb, alpha = 0.05) {
+  stop_if_varx_fit(v, "test_granger()")
   # The studentised sup-norm statistic is only calibrated when the resampling
   # scheme reproduces sampling variability. Jackknife leave-one-out
   # perturbations are far smaller than that, so the s_l below are too small and
@@ -861,8 +874,10 @@ threshold_coefficients <- function(a_mat, series, nc, p, thr) {
   # sigma_i comes from the *un-thresholded* fit, so it needs its own residual
   # pass. Only "theory" pays for it (~0.08% of a fit).
   res0 <- compute_residuals(series, split_matrix(a_mat, p))
-  # margin 2: residuals are T x n. compute_residuals() zero-pads the first p
-  # rows, so drop them — which also agrees with the T - p denominator.
+  # margin 2: residuals are T x n. Their first p rows are not residuals:
+  # compute_residuals() zero-pads the *lagged data*, so row 1 is the raw
+  # series value and rows 2..p subtract a forecast missing its earliest lags.
+  # Drop them, which also agrees with the T - p denominator.
   sigma <- apply(res0[(p + 1):nrow(res0), , drop = FALSE], 2, stats::sd)
   s <- apply(series, 2, stats::sd)
 

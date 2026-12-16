@@ -18,11 +18,10 @@
 #'
 #' @export
 print.var <- function(x, digits = 4, ...) {
-  # fit_varx() tags its result "var", not "varx" -- only simulate_varx() sets
-  # the varx class -- so a fitted VARX would print as a plain VAR and its
-  # exogenous block would go unmentioned. Detect it by structure instead.
-  # Fixing the class itself is a behaviour change and is tracked separately.
-  if (!is.null(x$B) && !is.null(x$newA)) {
+  # fit_varx() now tags its result c("varx", "var") and dispatches to
+  # print.varx() directly. VARX fits made before that carried only "var", so
+  # they are still detected by structure.
+  if (is_varx_fit(x)) {
     return(print.varx(x, digits = digits, ...))
   }
 
@@ -95,7 +94,8 @@ print.vecm <- function(x, digits = 4, ...) {
 #' endogenous and exogenous coefficient blocks are reported separately, since
 #' they are the two things a VARX adds over a VAR.
 #'
-#' @param x an object of class `varx`, as returned by [fit_varx()].
+#' @param x an object of class `varx`, as returned by [fit_varx()] or
+#'   [simulate_varx()].
 #' @param digits number of significant digits used for `lambda` and the MSE.
 #' @param ... ignored, present for compatibility with the generic.
 #'
@@ -104,19 +104,24 @@ print.vecm <- function(x, digits = 4, ...) {
 #' @export
 print.varx <- function(x, digits = 4, ...) {
   # $A holds the stacked endogenous-plus-exogenous system; $newA and $B are the
-  # two blocks a user actually reads, so the dimensions come from those.
-  n_endo <- nrow(x$newA[[1]])
-  n_exo <- ncol(x$B[[1]])
+  # two blocks a user actually reads, so the dimensions come from those. A
+  # simulation keeps the same two blocks as $A1 and $A2 instead, and printed
+  # "Sparse VARX(0)" with NULL dimensions before it was handled here. Its $A2
+  # is a bare vector when there is one input, hence as.matrix().
+  endo <- if (!is.null(x$newA)) x$newA else x$A1
+  exo <- if (!is.null(x$B)) x$B else lapply(x$A2, as.matrix)
+  n_endo <- nrow(endo[[1]])
+  n_exo <- ncol(exo[[1]])
 
-  cat(sprintf("Sparse VARX(%d)\n", length(x$newA)))
+  cat(sprintf("Sparse VARX(%d)\n", length(endo)))
   cat(sprintf(
     "Endogenous series: %s    Exogenous: %s    Observations: %s\n",
     format(n_endo), format(n_exo), format(nrow(x$series))
   ))
   cat(print_fit_line(x, digits))
   cat(print_threshold_line(x, digits))
-  cat(print_density_line(x$newA, "Non-zero endogenous"))
-  cat(print_density_line(x$B, "Non-zero exogenous"))
+  cat(print_density_line(endo, "Non-zero endogenous"))
+  cat(print_density_line(exo, "Non-zero exogenous"))
 
   if (!is.null(x$mse)) {
     cat(sprintf("Mean squared error: %s\n", signif(x$mse, digits)))
@@ -139,7 +144,10 @@ print.varx <- function(x, digits = 4, ...) {
 #' @return an object of class `summary.var`, a list with elements `p`,
 #'   `n_series`, `n_obs`, `penalty`, `method`, `lambda`, `alpha`,
 #'   `threshold`, `threshold_type`, `threshold_const`, `mse`, `density`
-#'   (one row per lag) and `residual_sd` (one entry per equation). The
+#'   (one row per lag) and `residual_sd` (one entry per equation). For a
+#'   VARX fit, `n_series`, `density` and `residual_sd` describe the
+#'   endogenous block `$newA`, and two more elements are added:
+#'   `n_exogenous` and `density_exogenous` (one row per lag of `$B`). The
 #'   settings fields are copied from the fit (see [fit_var()]) and are `NULL`
 #'   for objects that do not record them.
 #'
@@ -156,14 +164,13 @@ print.varx <- function(x, digits = 4, ...) {
 #'
 #' @export
 summary.var <- function(object, ...) {
-  p <- length(object$A)
+  # for a VARX, the endogenous block; the joint $A would count each input as
+  # one more series
+  a <- endogenous_a(object)
+  p <- length(a)
+  n <- if (p > 0) ncol(a[[1]]) else NA_integer_
 
-  density <- data.frame(
-    lag = seq_len(p),
-    non_zero = vapply(object$A, function(a) sum(a != 0), integer(1)),
-    entries = vapply(object$A, length, integer(1))
-  )
-  density$density <- density$non_zero / density$entries
+  density <- density_by_lag(a)
 
   # Deliberately NOT sqrt(diag($sigma)): $sigma is the corpcor::cov.shrink
   # estimate, whose shrinkage pulls the variances toward a common target and
@@ -175,9 +182,12 @@ summary.var <- function(object, ...) {
   # The first p rows of $residuals are not usable either -- they carry the
   # series values rather than residuals -- so they are dropped, which is the
   # same convention the theory threshold uses for its sigma_i (utilsVAR.R).
+  #
+  # For a VARX, $residuals has a column per input too; keep the n equations.
   residual_sd <- if (!is.null(object$residuals) && nrow(object$residuals) > p) {
     apply(
-      object$residuals[(p + 1):nrow(object$residuals), , drop = FALSE],
+      object$residuals[(p + 1):nrow(object$residuals), seq_len(n),
+                       drop = FALSE],
       2, stats::sd
     )
   } else {
@@ -186,7 +196,8 @@ summary.var <- function(object, ...) {
 
   out <- list(
     p = p,
-    n_series = if (p > 0) ncol(object$A[[1]]) else NA_integer_,
+    n_series = n,
+    n_exogenous = if (is_varx_fit(object)) ncol(object$B[[1]]) else NULL,
     n_obs = nrow(object$series),
     penalty = object$penalty,
     method = object$method,
@@ -197,6 +208,7 @@ summary.var <- function(object, ...) {
     threshold_const = object$threshold_const,
     mse = object$mse,
     density = density,
+    density_exogenous = if (is_varx_fit(object)) density_by_lag(object$B),
     residual_sd = residual_sd
   )
   attr(out, "class") <- "summary.var"
@@ -214,22 +226,27 @@ summary.var <- function(object, ...) {
 #'
 #' @export
 print.summary.var <- function(x, digits = 4, ...) {
-  cat(sprintf("Sparse VAR(%d)\n", x$p))
-  cat(sprintf(
-    "Series: %s    Observations: %s\n",
-    format(x$n_series), format(x$n_obs)
-  ))
+  if (is.null(x$n_exogenous)) {
+    cat(sprintf("Sparse VAR(%d)\n", x$p))
+    cat(sprintf(
+      "Series: %s    Observations: %s\n",
+      format(x$n_series), format(x$n_obs)
+    ))
+  } else {
+    cat(sprintf("Sparse VARX(%d)\n", x$p))
+    cat(sprintf(
+      "Endogenous series: %s    Exogenous: %s    Observations: %s\n",
+      format(x$n_series), format(x$n_exogenous), format(x$n_obs)
+    ))
+  }
   cat(print_fit_line(x, digits))
   cat(print_threshold_line(x, digits))
 
   cat("\nCoefficient density by lag:\n")
-  d <- x$density
-  for (i in seq_len(nrow(d))) {
-    cat(sprintf(
-      "  A[%d]: %s of %s (%s%%)\n",
-      d$lag[i], format(d$non_zero[i]), format(d$entries[i]),
-      formatC(100 * d$density[i], format = "f", digits = 1)
-    ))
+  print_density_table(x$density, "A")
+  if (!is.null(x$density_exogenous)) {
+    cat("\nExogenous coefficient density by lag:\n")
+    print_density_table(x$density_exogenous, "B")
   }
 
   if (!is.null(x$residual_sd)) {
@@ -249,6 +266,26 @@ print.summary.var <- function(x, digits = 4, ...) {
 }
 
 # Internal helpers -------------------------------------------------------
+
+density_by_lag <- function(mats) {
+  d <- data.frame(
+    lag = seq_along(mats),
+    non_zero = vapply(mats, function(a) sum(a != 0), integer(1)),
+    entries = vapply(mats, length, integer(1))
+  )
+  d$density <- d$non_zero / d$entries
+  d
+}
+
+print_density_table <- function(d, label) {
+  for (i in seq_len(nrow(d))) {
+    cat(sprintf(
+      "  %s[%d]: %s of %s (%s%%)\n",
+      label, d$lag[i], format(d$non_zero[i]), format(d$entries[i]),
+      formatC(100 * d$density[i], format = "f", digits = 1)
+    ))
+  }
+}
 
 # The penalty / selection / lambda line, shared by every print method so the
 # three cannot drift apart. Simulated objects carry no penalty, so this returns

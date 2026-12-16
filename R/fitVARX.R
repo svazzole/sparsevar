@@ -30,7 +30,8 @@
 #' \code{ncores}: if \code{parallel} is \code{TRUE}, specify the number of
 #' cores to use for parallel evaluation. Options for ENET estimation:
 #' \code{alpha}: the value of alpha to use in elastic net (0 is Ridge
-#' regression, 1 is LASSO (default));
+#' regression, 1 is LASSO (default)); ignored, with a warning, for SCAD and
+#' MCP;
 #' \code{type.measure}: the measure to use for error evaluation (\code{"mse"}
 #' or \code{"mae"});
 #' \code{nlambda}: the number of lambdas to use in the cross validation
@@ -41,8 +42,18 @@
 #' validation. Fixed at 1 in this version; other values are not yet
 #' implemented and are rejected.
 #'
-#' @return \code{A} the list (of length \code{p}) of the estimated matrices
-#' of the process
+#' @return An object of class \code{c("varx", "var")} with elements:
+#' @return \code{newA} the list (of length \code{p}) of the estimated
+#' endogenous coefficient matrices, \code{n x n}
+#' @return \code{B} the list (of length \code{m}) of the estimated exogenous
+#' coefficient matrices, \code{n x k}
+#' @return \code{A} the list of the matrices of the joint
+#' \code{(n + k)}-series regression from which \code{newA} and \code{B} are
+#' taken. \code{impulse_response()}, \code{companion_var()} and
+#' \code{summary()} use \code{newA} and the endogenous block of
+#' \code{sigma}, so the exogenous inputs are not treated as shocks.
+#' \code{error_bands_irf()} and \code{test_granger()} do not yet support VARX
+#' fits and stop.
 #' @return \code{fit} the results of the penalized LS estimation
 #' @return \code{mse} the mean square error of the cross validation
 #' @return \code{time} elapsed time for the estimation
@@ -63,6 +74,7 @@ fit_varx <- function(data, p = 1,
                      method = "cv", ...) {
   opt <- list(...)
   validate_fit_options(opt)
+  warn_ignored_alpha(opt, penalty)
 
   # convert data to matrix
   if (!is.matrix(data)) {
@@ -97,16 +109,36 @@ fit_varx <- function(data, p = 1,
   nc_x <- ncol(xt_matrix)
 
   out <- var_to_varx(out, p, m, nc, nc_x)
+  out <- name_varx(out, cnames, colnames(xt_matrix))
 
-  # Add the names of the variables to the matrices
-  if (!is.null(cnames)) {
-    for (k in seq_along(out$A)) {
-      colnames(out$A[[k]]) <- cnames
-      rownames(out$A[[k]]) <- cnames
-    }
-  }
-
+  # "var" stays second so inherits(x, "var") and the var methods keep working
+  class(out) <- c("varx", "var")
+  attr(out, "type") <- "fit"
   out
+}
+
+# $A is the joint (n + k)-series system, $newA its endogenous block and $B the
+# exogenous one, so each gets the names of its own rows and columns. Naming $A
+# with the endogenous names alone, as before, failed for any named data.
+name_varx <- function(v, endo_names, exo_names) {
+  if (is.null(endo_names) && is.null(exo_names)) {
+    return(v)
+  }
+  nc <- nrow(v$newA[[1]])
+  nc_x <- ncol(v$B[[1]])
+  if (is.null(endo_names)) endo_names <- paste0("y", seq_len(nc))
+  if (is.null(exo_names)) exo_names <- paste0("x", seq_len(nc_x))
+  all_names <- c(endo_names, exo_names)
+  for (k in seq_along(v$A)) {
+    dimnames(v$A[[k]]) <- list(all_names, all_names)
+  }
+  for (k in seq_along(v$newA)) {
+    dimnames(v$newA[[k]]) <- list(endo_names, endo_names)
+  }
+  for (k in seq_along(v$B)) {
+    dimnames(v$B[[k]]) <- list(endo_names, exo_names)
+  }
+  v
 }
 
 var_to_varx <- function(v, p, m, nc, nc_x) {
@@ -114,8 +146,9 @@ var_to_varx <- function(v, p, m, nc, nc_x) {
   new_a <- list()
   b <- list()
   for (i in 1:l) {
-    new_a[[i]] <- v$A[[i]][1:nc, 1:nc]
-    b[[i]] <- v$A[[i]][1:nc, (nc + 1):ncol(v$A[[i]])]
+    # drop = FALSE: one series or one input must still give a matrix
+    new_a[[i]] <- v$A[[i]][1:nc, 1:nc, drop = FALSE]
+    b[[i]] <- v$A[[i]][1:nc, (nc + 1):ncol(v$A[[i]]), drop = FALSE]
   }
   if (p < l) {
     v$newA <- new_a[-((p + 1):l)]

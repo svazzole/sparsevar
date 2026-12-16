@@ -18,12 +18,15 @@ impulse_response <- function(v, len = 20) {
     stop("Input v must be a VAR object")
   }
 
+  # for a VARX, the shocks are the endogenous innovations only
+  sigma <- endogenous_sigma(v)
+
   # Numerical problems in the estimated variance covariance
-  e <- eigen(v$sigma)$values
+  e <- eigen(sigma)$values
   if (any(e <= 0)) {
-    p <- t(chol(v$sigma, pivot = TRUE))
+    p <- t(chol(sigma, pivot = TRUE))
   } else {
-    p <- t(chol(v$sigma))
+    p <- t(chol(sigma))
   }
 
   big_a <- companion_var(v)
@@ -93,6 +96,7 @@ check_impulse_zero <- function(irf) {
 #' @export
 error_bands_irf <- function(v, irf, alpha = 0.01, m = 100,
                             resampling = "bootstrap", ...) {
+  stop_if_varx_fit(v, "error_bands_irf()")
   opt <- list(...)
   verbose <- ifelse(!is.null(opt$verbose), opt$verbose, TRUE)
   mode <- ifelse(!is.null(opt$mode), opt$mode, "fast")
@@ -521,7 +525,7 @@ bootstrap_ols <- function(v, irf, mode = "fast", alpha, ...) {
 
 
 get_irf <- function(v, big_a, len = 20, p) {
-  nr <- nrow(v$A[[1]])
+  nr <- nrow(endogenous_a(v)[[1]])
 
   irf <- array(data = rep(0, len * nr^2), dim = c(nr, nr, len + 1))
   oirf <- array(data = rep(0, len * nr^2), dim = c(nr, nr, len + 1))

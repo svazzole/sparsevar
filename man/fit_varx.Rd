@@ -37,7 +37,8 @@ thresholding does and does not guarantee;
 \code{ncores}: if \code{parallel} is \code{TRUE}, specify the number of
 cores to use for parallel evaluation. Options for ENET estimation:
 \code{alpha}: the value of alpha to use in elastic net (0 is Ridge
-regression, 1 is LASSO (default));
+regression, 1 is LASSO (default)); ignored, with a warning, for SCAD and
+MCP;
 \code{type.measure}: the measure to use for error evaluation (\code{"mse"}
 or \code{"mae"});
 \code{nlambda}: the number of lambdas to use in the cross validation
@@ -49,8 +50,21 @@ validation. Fixed at 1 in this version; other values are not yet
 implemented and are rejected.}
 }
 \value{
-\code{A} the list (of length \code{p}) of the estimated matrices
-of the process
+An object of class \code{c("varx", "var")} with elements:
+
+\code{newA} the list (of length \code{p}) of the estimated
+endogenous coefficient matrices, \code{n x n}
+
+\code{B} the list (of length \code{m}) of the estimated exogenous
+coefficient matrices, \code{n x k}
+
+\code{A} the list of the matrices of the joint
+\code{(n + k)}-series regression from which \code{newA} and \code{B} are
+taken. \code{impulse_response()}, \code{companion_var()} and
+\code{summary()} use \code{newA} and the endogenous block of
+\code{sigma}, so the exogenous inputs are not treated as shocks.
+\code{error_bands_irf()} and \code{test_granger()} do not yet support VARX
+fits and stop.
 
 \code{fit} the results of the penalized LS estimation
 

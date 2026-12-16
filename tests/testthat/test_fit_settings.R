@@ -71,6 +71,26 @@ test_that("T3: alpha is recorded as used on both ENET paths", {
   }
 })
 
+test_that("T3c: alpha warns, and changes nothing, on SCAD and MCP", {
+  d <- settings_data()
+  for (pen in c("SCAD", "MCP")) {
+    set.seed(1)
+    f0 <- sparsevar::fit_var(d, p = 1, penalty = pen)
+    set.seed(1)
+    expect_warning(f1 <- sparsevar::fit_var(d, p = 1, penalty = pen,
+                                            alpha = 0.5),
+                   "applies only to penalty = \"ENET\"", info = pen)
+    expect_identical(f1$A, f0$A, info = pen)
+    expect_identical(f1$alpha, NA_real_, info = pen)
+  }
+  # ENET reads it, so no warning
+  expect_no_warning(sparsevar::fit_var(d, p = 1, alpha = 0.5))
+  x <- matrix(rnorm(nrow(d)), ncol = 1)
+  expect_warning(sparsevar::fit_varx(d, p = 1, xt_matrix = x, m = 1,
+                                     penalty = "SCAD", alpha = 0.5),
+                 "applies only to penalty")
+})
+
 test_that("T3: fit_varx() and fit_vecm() carry the settings through", {
   set.seed(32)
   d <- settings_data()
